@@ -366,6 +366,11 @@ def upay_problems():
     return handlers.upay_problems()
 
 
+@app.post("/v1/bhavishya")
+def bhavishya(req: NotifyRequest):
+    return _consult_route(handlers.bhavishya_from_payload, req)
+
+
 @app.post("/v1/upay")
 def upay_plan(req: NotifyRequest):
     return _consult_route(handlers.upay_from_payload, req)

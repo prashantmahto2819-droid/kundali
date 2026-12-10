@@ -606,7 +606,7 @@ function render(c) {
     const en = (window.getLang ? window.getLang() : 'hi') === 'en', ss = c.gochara && c.gochara.sade_sati;
     const flag = (on, hi, enl) => on ? `<span class="kf bad">${en ? enl : hi}</span>` : '';
     const fl = flag(D.mangal && D.mangal.present, 'मंगल दोष', 'Mangal dosha') + flag(D.kaal_sarp && D.kaal_sarp.present, 'कालसर्प', 'Kaal Sarp') + flag(D.pitru && D.pitru.present, 'पितृ दोष', 'Pitru dosha') + flag(ss && ss.active, 'साढ़ेसाती', 'Sade Sati');
-    $('kact').innerHTML = `<div class="kfs">${fl || `<span class="kf good">${en ? 'No major dosha' : 'कोई बड़ा दोष नहीं'}</span>`}</div><div class="kbtns"><button type="button" data-go="t-upay">🪔 ${en ? 'Remedies' : 'उपाय'}</button><button type="button" class="ghost" data-go="t-upay" data-scroll="ratnacard">💎 ${en ? 'Which gemstone' : 'कौन-सा रत्न'}</button><button type="button" class="ghost" data-go="t-shop">🛍️ ${en ? 'Gem shop' : 'रत्न शॉप'}</button></div>`;
+    $('kact').innerHTML = `<div class="kfs">${fl || `<span class="kf good">${en ? 'No major dosha' : 'कोई बड़ा दोष नहीं'}</span>`}</div><div class="kbtns"><button type="button" onclick="window.showSub('s-bhav')">🔮 ${en ? 'Predictions' : 'भविष्यफल'}</button><button type="button" class="ghost" data-go="t-upay">🪔 ${en ? 'Remedies' : 'उपाय'}</button><button type="button" class="ghost" data-go="t-upay" data-scroll="ratnacard">💎 ${en ? 'Which gemstone' : 'कौन-सा रत्न'}</button><button type="button" class="ghost" data-go="t-shop">🛍️ ${en ? 'Gem shop' : 'रत्न शॉप'}</button></div>`;
   })();
   const ENM = (window.getLang ? window.getLang() : 'hi') === 'en';
   const T = (o, k) => esc(ENM && o[k + '_en'] != null ? o[k + '_en'] : o[k + '_hi']);
@@ -1114,6 +1114,7 @@ $('yago').onclick = async () => {
 
   // ---- "नया क्या है" (what's new): red dot until the newest item has been seen ----
   const NEWS = [
+    {id: '2026-12-10a', em: '🔮', t: 'भविष्यफल — आगे क्या होगा', d: 'आज, सप्ताह, माह, 12 महीने और अगले 20 वर्ष: नौकरी, धन, विवाह, घर, यात्रा, सेहत के संभावित घटनाक्रम, कारण सहित।', go: 't-dash'},
     {id: '2026-11-21h', em: '📦', t: 'मेरे ऑर्डर और परिवार मिलान', d: 'शॉप में अपने सारे ऑर्डर की स्थिति; डैशबोर्ड में परिवार के दो लोगों का एक-क्लिक मिलान; WhatsApp पर उपाय और रत्न।', go: 't-shop'},
     {id: '2026-11-21g', em: '💎', t: 'उपाय, राशि रत्न और रत्न शॉप', d: 'समस्या चुनिए — आपकी कुंडली से मंत्र, दान, व्रत; कौन-सा रत्न पहनें; प्रमाणित रत्न ऑर्डर कीजिए।', go: 't-upay'},
     {id: '2026-11-21f', em: '🧭', t: 'नया, व्यवस्थित मेन्यू', d: 'होम · पंचांग · कुंडली · विद्याएँ · सहायता; पंचांग में पूरा चौघड़िया और होरा, होम पर आपका अपना दिन।', go: 't-today'},
@@ -1519,6 +1520,7 @@ $('yago').onclick = async () => {
           <div class="card"><b>जन्मदिन</b><div style="font-size:1.6rem;font-weight:700;color:var(--accent)">${d.birthday.days === 0 ? (en ? 'Today! 🎂' : 'आज! 🎂') : d.birthday.days + ' <span style="font-size:1rem">' + (en ? 'days' : 'दिन') + '</span>'}</div><div class="muted">${esc(d.birthday.date.split('-').reverse().join('-'))} · ${d.birthday.age} <span>वर्ष</span></div><div class="actions"><button type="button" class="ghost" id="dash_varsha">वर्षफल देखिए</button></div></div>
         </div>
         <div class="card"><b>आगामी छह महीने में बदलाव</b>${evs ? `<ul class="tl">${evs}</ul>` : '<span class="muted">कोई बड़ा बदलाव नहीं।</span>'}</div>
+        <div class="card"><b>🔮 <span>आगे क्या होगा</span></b><div class="bhav" id="dbhav"></div></div>
         <div class="actions"><button type="button" id="dash_open">पूरी कुंडली खोलिए</button><button type="button" class="ghost" id="dash_card">कुंडली कार्ड साझा करें</button><button type="button" class="ghost" id="dash_wa">इनके लिए WhatsApp अपडेट</button><button type="button" class="ghost" id="dash_del">प्रोफ़ाइल हटाएँ</button></div>
         ${profiles().length > 1 ? `<div class="card fmatch"><b>💍 <span>परिवार में गुण मिलान</span></b><div class="pc-row" style="margin-top:6px"><span>${esc(p.name || '')} <span>के साथ</span></span><select id="fm_other" style="width:auto">${profiles().filter(x => x.id !== p.id).map(x => `<option value="${esc(x.id)}">${esc(x.name || x.date)}${x.rel ? ' (' + esc(x.rel) + ')' : ''}</option>`).join('')}</select>
           <label class="ck"><input type="radio" name="fm_role" value="boy" checked> <span>ये वर हैं</span></label><label class="ck"><input type="radio" name="fm_role" value="girl"> <span>ये वधू हैं</span></label><button type="button" id="fm_go">मिलान देखिए</button></div><div id="fm_out"></div></div>` : ''}`;
@@ -1527,6 +1529,7 @@ $('yago').onclick = async () => {
       $('dash_varsha').onclick = () => { loadInto(); window.showTab('t-kundali'); $('f').requestSubmit(); setTimeout(() => window.showSub && window.showSub('s-varsha'), 1500); };
       $('dash_wa').onclick = () => { loadInto(); window.showTab('t-kundali'); $('f').requestSubmit(); setTimeout(() => $('wacard')?.scrollIntoView({behavior: 'smooth'}), 1200); };
       $('dash_card').onclick = async () => { try { const rr = await apiFetch('/v1/chart/card.png', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({...body, lang: en ? 'en' : 'hi', chart_style: window.chartStyle})}); const blob = await rr.blob(); const file = new File([blob], 'kundali.png', {type: 'image/png'}); if (navigator.canShare && navigator.canShare({files: [file]})) await navigator.share({files: [file]}); else { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'kundali.png'; a.click(); } } catch (e) {} };
+      if ($('dbhav')) window.loadBhavishya && window.loadBhavishya($('dbhav'), {name: p.name, date: p.date, time: p.time, tz: p.tz, lat: p.lat, lon: p.lon});
       if ($('fm_go')) $('fm_go').onclick = async () => {
         const q = profiles().find(x => x.id === $('fm_other').value); if (!q) return;
         const P = x => ({name: x.name || null, date: x.date, time: x.time, tz: x.tz, lat: +x.lat, lon: +x.lon});
@@ -2296,6 +2299,62 @@ async function openReport(path, body) {
   }
   count();
   const _st = window.showTab; window.showTab = id => { _st(id); if (id === 't-shop') { if (!data) load(); else { render(); renderCart(); } renderMine(); } };
+})();
+
+// ---- भविष्यफल: likely events today / this week / this month / next 12 months / next 20 years ----
+(function bhavishyaView() {
+  const EN = () => (window.getLang ? window.getLang() : 'hi') === 'en';
+  const MON_HI = ['जनवरी', 'फ़रवरी', 'मार्च', 'अप्रैल', 'मई', 'जून', 'जुलाई', 'अगस्त', 'सितंबर', 'अक्टूबर', 'नवंबर', 'दिसंबर'];
+  const MON_EN = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  const DAY_HI = ['रवि', 'सोम', 'मंगल', 'बुध', 'गुरु', 'शुक्र', 'शनि'], DAY_EN = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+  const mon = (y, m) => (EN() ? MON_EN : MON_HI)[m - 1] + ' ' + y;
+  const span = g => (g.from[0] === g.to[0] && g.from[1] === g.to[1]) ? mon(...g.from) : `${mon(...g.from)} – ${mon(...g.to)}`;
+  const ev = e => { const en = EN(); return `<div class="bev ${e.good ? 'g' : 'c'}"><span class="i">${e.icon}</span><div><b>${esc(en ? e.title_en : e.title_hi)}</b> <span class="lv ${e.level}">${esc(en ? e.level_en : e.level_hi)}</span><br>${esc(en ? e.text_en : e.text_hi)}
+    <details><summary>${en ? 'why' : 'क्यों'}</summary><ul>${(en ? e.why_en : e.why_hi).map(w => `<li>${esc(w)}</li>`).join('')}</ul></details></div></div>`; };
+  // only what CHANGES gets a full card; events that simply continue from the previous span become small chips
+  function timeline(spans) {
+    const en = EN(); let prev = new Set();
+    return spans.map(sp => {
+      const sig = e => e.key + (e.good ? '+' : '-');
+      const fresh = sp.events.filter(e => !prev.has(sig(e))), cont = sp.events.filter(e => prev.has(sig(e)));
+      prev = new Set(sp.events.map(sig));
+      return `<div class="bgrp"><div class="bh"><b>${esc(sp.head)}</b><span class="muted small">${esc(sp.sub)}</span></div>
+        ${fresh.map(ev).join('')}${cont.length ? `<div class="bcont"><span>${en ? 'continues' : 'जारी'}:</span> ${cont.map(e => `<span class="${e.good ? 'g' : 'c'}">${e.icon} ${esc(en ? e.title_en : e.title_hi)}</span>`).join('')}</div>` : ''}
+        ${!sp.events.length ? `<p class="muted">${en ? 'Steady period' : 'सामान्य / स्थिर समय'}</p>` : ''}</div>`;
+    }).join('');
+  }
+  function render(box, d) {
+    const en = EN(), T = d.today;
+    const dd = x => { const dt = new Date(x.date + 'T12:00:00'); return `${(en ? DAY_EN : DAY_HI)[dt.getDay()]} ${dt.getDate()}`; };
+    const tabs = [['b-day', en ? 'Today' : 'आज'], ['b-week', en ? 'This week' : 'सप्ताह'], ['b-month', en ? 'This month' : 'इस माह'], ['b-year', en ? '12 months' : '12 महीने'], ['b-life', en ? 'Next 20 years' : 'आगे 20 वर्ष']];
+    const M = d.month;
+    box.innerHTML = `<div class="btabs">${tabs.map((t, i) => `<button type="button" class="chip ${i ? '' : 'on'}" data-bt="${t[0]}">${t[1]}</button>`).join('')}</div>
+      <div class="bpane on" id="${box.id}-b-day"><div class="bday ${T.grade}"><b>${esc(en ? T.text_en : T.text_hi)}</b><span>${en ? 'Good for' : 'इसके लिए अच्छा'}: ${esc(en ? T.for_en : T.for_hi)}</span></div>
+        ${M.events.length ? `<h4>${en ? 'Running now (dasha + transits)' : 'अभी चल रहा समय (दशा + गोचर)'}</h4>${M.events.slice(0, 3).map(ev).join('')}` : ''}</div>
+      <div class="bpane" id="${box.id}-b-week"><div class="bweek">${d.week.map(x => `<div class="bd ${x.grade}${x.date === d.week_best ? ' best' : ''}"><b>${dd(x)}</b><span>${esc(en ? x.text_en : x.text_hi)}</span><i>${esc(en ? x.for_en : x.for_hi)}</i></div>`).join('')}</div>
+        <p class="muted small">${en ? 'Best day' : 'सबसे अच्छा दिन'}: <b>${dd(d.week.find(x => x.date === d.week_best))}</b> · ${en ? 'Take care' : 'सावधानी'}: <b>${dd(d.week.find(x => x.date === d.week_care))}</b></p></div>
+      <div class="bpane" id="${box.id}-b-month"><p><b>${mon(M.year, M.month)}</b> · ${en ? 'dasha' : 'दशा'}: ${M.dasha.map(x => esc(en ? x.lord : x.lord_hi)).join(' › ')} ${M.sade_sati && M.sade_sati.active ? `<span class="kf bad">${en ? 'Sade Sati' : 'साढ़ेसाती'}</span>` : ''}</p>
+        <div class="btr">${M.transits.map(t => `<span class="${t.good ? 'g' : 'c'}">${esc(en ? t.planet : t.planet_hi)} (${t.house}): ${esc(en ? t.text_en : t.text_hi)}</span>`).join('')}</div>
+        ${M.events.length ? M.events.map(ev).join('') : `<p class="muted">${en ? 'No major event signal this month.' : 'इस माह कोई बड़ा घटना-संकेत नहीं।'}</p>`}</div>
+      <div class="bpane" id="${box.id}-b-year">${timeline(d.year.map(g => ({head: span(g), sub: g.dasha, events: g.events})))}</div>
+      <div class="bpane" id="${box.id}-b-life">${timeline(d.life.map(p => ({head: `${p.start.slice(0, 7)} – ${p.end.slice(0, 7)}`, sub: `${en ? 'age' : 'आयु'} ${Math.floor(p.age_from)}–${Math.ceil(p.age_to)} · ${en ? p.md + ' › ' + p.ad : p.md_hi + ' › ' + p.ad_hi}`, events: p.events})))}</div>
+      <p class="muted small">${esc(en ? d.method_en : d.method_hi)}<br>${esc(en ? d.note_en : d.note_hi)}</p>`;
+    box.querySelectorAll('[data-bt]').forEach(b => b.onclick = () => { box.querySelectorAll('[data-bt]').forEach(x => x.classList.toggle('on', x === b)); box.querySelectorAll('.bpane').forEach(p => p.classList.toggle('on', p.id === `${box.id}-${b.dataset.bt}`)); });
+  }
+  const cache = {};
+  window.loadBhavishya = async (box, body) => {
+    if (!box || !body || !body.date) return;
+    const key = JSON.stringify([body.date, body.time, body.lat, body.lon, EN(), new Date().toDateString()]);
+    if (box.dataset.k === key) return;
+    box.dataset.k = key; box.innerHTML = `<div class="muted">${EN() ? 'Working out what lies ahead…' : 'आगे का हाल निकाला जा रहा है…'}</div>`;
+    try {
+      if (!cache[key]) { const r = await apiFetch('/v1/bhavishya', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({name: body.name, date: body.date, time: body.time, tz: body.tz, lat: +body.lat, lon: +body.lon})}); const d = await r.json(); if (!r.ok) throw new Error(d.detail); cache[key] = d; }
+      render(box, cache[key]);
+    } catch (e) { box.dataset.k = ''; box.innerHTML = '⚠️ ' + esc(e.message); }
+  };
+  // kundali sub-tab
+  const sw = window.showSub; window.showSub = id => { sw(id); if (id === 's-bhav') window.loadBhavishya($('kbhav'), window.lastBody); };
+  $('subtabs').addEventListener('click', e => { const b = e.target.closest('[data-sub="s-bhav"]'); if (b) setTimeout(() => window.loadBhavishya($('kbhav'), window.lastBody), 30); });
 })();
 
 // ---- "add to calendar" links for a time window (Google Calendar + .ics for iPhone/Outlook) ----

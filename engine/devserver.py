@@ -214,7 +214,7 @@ class Handler(BaseHTTPRequestHandler):
                   "/v1/notify/status": handlers.notify_status_from_payload,
                   "/v1/notify/preview": handlers.notify_preview_from_payload,
                   "/v1/push/subscribe": handlers.push_subscribe_from_payload,
-                  "/v1/upay": handlers.upay_from_payload, "/v1/ratna": handlers.ratna_from_payload,
+                  "/v1/upay": handlers.upay_from_payload, "/v1/bhavishya": handlers.bhavishya_from_payload, "/v1/ratna": handlers.ratna_from_payload,
                   "/v1/shop/order": handlers.shop_order_from_payload, "/v1/shop/review": handlers.shop_review_from_payload, "/v1/shop/invoice": handlers.shop_invoice_from_payload, "/v1/shop/status": handlers.shop_status_from_payload,
                   "/v1/push/unsubscribe": handlers.push_unsubscribe_from_payload,
                   "/v1/push/test": handlers.push_test_from_payload,

@@ -1257,3 +1257,19 @@ def shop_admin_from_payload(payload: dict, headers: dict | None = None) -> dict:
     if not consult.is_admin(headers or {}):
         raise BadRequest("admin key required (X-Admin-Key)")
     return _shop_call("admin", payload)
+
+
+
+def bhavishya_from_payload(payload: dict) -> dict:
+    """POST /v1/bhavishya {birth} → likely events: today, next 7 days, this month, next 12 months (grouped), next 20 years by antardasha."""
+    from datetime import datetime as _dt
+    from . import bhavishya
+    try:
+        c = chart_from_payload({**{k: payload[k] for k in ("date", "time", "tz", "lat", "lon", "name") if k in payload}, "dasha_level": 3})
+    except (KeyError, ValueError) as exc:
+        raise BadRequest(str(exc)) from exc
+    tz = str(payload.get("tz") or "Asia/Kolkata")
+    today = _dt.now(ZoneInfo(tz)).date() if not payload.get("on") else _dt.fromisoformat(str(payload["on"])).date()
+    out = bhavishya.predict(c, today, tz)
+    out["name"] = payload.get("name") or ""
+    return out
