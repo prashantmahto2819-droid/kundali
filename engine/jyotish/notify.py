@@ -409,6 +409,13 @@ def compose_personal_alerts(sub: dict, d: date) -> str:
         L.append("📊 " + (pd["text_hi"] if hi else pd["text_en"]))
     except Exception:
         pass
+    try:
+        from . import bhavishya
+        ch3 = chart_from_payload({**birth, "dasha_level": 3})
+        dv = bhavishya.day_view(ch3, d, sub["tz"])
+        L.append(("🔮 आज आपके लिए: " if hi else "🔮 For you today: ") + (dv["text_hi"] if hi else dv["text_en"]) + (" — अच्छा: " if hi else " — good for: ") + (dv["for_hi"] if hi else dv["for_en"]))
+    except Exception:
+        pass
     for ev in a["today"]:
         L.append("🔔 " + (ev["hi"] if hi else ev["en"]))
     up = [ev for ev in a["upcoming"] if ev["kind"] in ("dasha", "sadesati", "ashtama") or ev.get("planet") in ("Jupiter", "Saturn", "Rahu")]
@@ -455,7 +462,7 @@ def compose_monthly(sub: dict, d: date) -> str:
         if ev:
             L.append(f'• {row["date"][8:10]} {row["vara_hi"][:2] if hi else row["vara"][:3]}: ' + ", ".join(e["name_hi"] if hi else e["name_en"] for e in ev))
         if row.get("sankranti"):
-            L.append(f'• {row["date"][8:10]}: ' + (f'{row["sun_sign_hi"]} संक्रांति' if hi else f'{row["sun_sign"]} sankranti'))
+            L.append(f'• {row["date"][8:10]}: ' + (f'{row.get("sankranti_sign_hi", row["sun_sign_hi"])} संक्रांति' if hi else f'{row.get("sankranti_sign", row["sun_sign"])} sankranti'))
     if m.get("muhurta"):
         good = [x for x in m["muhurta"] if x.get("activity") in ("marriage", "griha_pravesh", "vehicle")]
         if good:
@@ -463,8 +470,34 @@ def compose_monthly(sub: dict, d: date) -> str:
             L.append("✅ " + ("इस माह के मुहूर्त (संक्षेप): " if hi else "Muhurtas this month (brief): "))
             for x in good[:3]:
                 L.append(f'  {x["activity_hi"] if hi else x["activity_en"]}: ' + ", ".join(str(dd["day"]) for dd in x["dates"][:8]))
+    if sub.get("birth"):
+        try:
+            p = compose_month_prediction(sub, d)
+            if p:
+                L.append("")
+                L.append(p)
+        except Exception:
+            pass
     L.append("")
     L.append("_" + ("पूरा मासिक पंचांग और मुहूर्त ऐप के कैलेंडर में। बंद करने के लिए STOP लिखें।" if hi else "Full monthly panchang and muhurtas in the app's calendar. Reply STOP to unsubscribe.") + "_")
+    return "\n".join(L)
+
+
+def compose_month_prediction(sub: dict, d: date) -> str:
+    """The subscriber's own month: dasha, likely events (from the prediction engine) and best/care days of the coming week."""
+    from .handlers import chart_from_payload
+    from . import bhavishya
+    hi = sub.get("lang", "hi") != "en"
+    birth = json.loads(sub["birth"]) if isinstance(sub["birth"], str) else sub["birth"]
+    ch = chart_from_payload({**birth, "dasha_level": 3})
+    m = bhavishya.month_view(ch, d, sub["tz"])
+    L = [("🔮 *इस माह आपके लिए*" if hi else "🔮 *Your month ahead*") + " (" + ("दशा " if hi else "dasha ") + " › ".join(x["lord_hi"] if hi else x["lord"] for x in m["dasha"]) + ")"]
+    for e in m["events"][:3]:
+        L.append(("✅ " if e["good"] else "⚠️ ") + (e["title_hi"] if hi else e["title_en"]) + ": " + (e["text_hi"] if hi else e["text_en"]))
+    if not m["events"]:
+        L.append("सामान्य, स्थिर महीना — कोई बड़ा घटना-संकेत नहीं।" if hi else "A steady month — no major event signal.")
+    if m.get("sade_sati") and m["sade_sati"].get("active"):
+        L.append("🪐 साढ़ेसाती चल रही है — धैर्य और अनुशासन रखें।" if hi else "🪐 Sade Sati is running — patience and discipline.")
     return "\n".join(L)
 
 

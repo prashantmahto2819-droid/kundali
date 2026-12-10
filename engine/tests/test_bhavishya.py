@@ -30,3 +30,26 @@ def test_event_rules():
     assert bhavishya.score_event("marriage", c, ["Sun", "Moon"], {"Jupiter": {"sign": 0}, "Saturn": {"sign": 0}}, 30) is None   # no dasha link → nothing
     d = bhavishya.day_view(c, date(2026, 12, 10), "Asia/Kolkata")
     assert 1 <= d["moon_house"] <= 12 and d["grade"] in ("good", "mixed", "care") and d["text_hi"]
+
+
+def test_organised_view_areas_health_profession():
+    r = handlers.bhavishya_from_payload({**B, "on": "2026-12-10"})
+    assert set(r["areas"]) == set(bhavishya.AREAS) and set(r["promise"]) == set(bhavishya.AREAS)
+    for a, v in r["areas"].items():
+        assert v["promise"]["band"] in ("strong", "medium", "effort") and v["title_hi"] and v["icon"]
+        assert all(e["level"] in ("strong", "likely") for e in v["good_months"] + v["care_months"])
+    assert r["summary"] and len(r["summary"]) <= 8 and r["summary"][0]["good"]
+    h = r["health"]
+    assert h["vitality"] in ("strong", "medium", "care") and len(h["watch"]) == 2 and "डॉक्टर" in h["note_hi"]
+    assert all(p["habit_hi"] and p["area_hi"] for p in h["planets"])
+    # Karka lagna → 10th is Mesha, lord Mars
+    assert r["profession"]["lord"] == "Mars" and r["profession"]["fields"][0]["planet"] == "Mars"
+
+
+def test_whatsapp_personal_prediction_lines():
+    import json
+    from jyotish import notify
+    sub = {"lang": "hi", "tz": "Asia/Kolkata", "lat": 23.18, "lon": 79.99, "birth": json.dumps(B)}
+    assert "आज आपके लिए" in notify.compose_personal_alerts(sub, date(2026, 12, 10))
+    m = notify.compose_month_prediction(sub, date(2026, 12, 1))
+    assert m.startswith("🔮 *इस माह आपके लिए*") and "दशा" in m

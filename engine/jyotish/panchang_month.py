@@ -156,7 +156,7 @@ def month(year: int, mon: int, lat: float, lon: float, tz: str, only_day: int | 
             extras = {}
         dur_m = px.dur_muhurtam(rise, sset, wd, zone)
         # sankranti: the local date of the Sun's sign ingress (bisected between consecutive sunrises)
-        sank = False
+        sank = False; sank_sign = None
         for back in (0, 1):
             a = rise - timedelta(days=back); b = a + timedelta(days=1)
             if sign_of(_sid(_jd(a))[0]) != sign_of(_sid(_jd(b))[0]):
@@ -168,7 +168,7 @@ def month(year: int, mon: int, lat: float, lon: float, tz: str, only_day: int | 
                     else:
                         hi = mid
                 if hi.astimezone(zone).date() == d:
-                    sank = True
+                    sank = True; sank_sign = sign_of(_sid(_jd(b))[0])
         days.append({
             "jd_rise": jr,
             "date": d.isoformat(), "day": dnum, "weekday": (d.weekday() + 1) % 7, "vara_hi": pc["vara"]["name_hi"], "vara": pc["vara"]["name"],
@@ -183,7 +183,7 @@ def month(year: int, mon: int, lat: float, lon: float, tz: str, only_day: int | 
             "masa_purnimanta": (("Adhika " if adhika else "") + MASA[purn_i]) if purn_i is not None else None, "masa_purnimanta_hi": (("अधिक " if adhika else "") + MASA_HI[purn_i]) if purn_i is not None else None,
             "vikram_samvat": vik, "shaka_samvat": vik - 135, "gujarati_samvat": (year + 57) if (kartika_start is not None and jr >= kartika_start) else year + 56,
             "tamil_month": TAMIL_LATIN[sun_sign], "tamil_month_ta": TAMIL[sun_sign], "bengali_month": BENGALI_LATIN[sun_sign], "bengali_month_bn": BENGALI[sun_sign], "malayalam_month": MALAYALAM_LATIN[sun_sign], "malayalam_month_ml": MALAYALAM[sun_sign],
-            "sun_sign": SIGNS[sun_sign], "sun_sign_hi": SIGNS_HI[sun_sign], "sankranti": sank,
+            "sun_sign": SIGNS[sun_sign], "sun_sign_hi": SIGNS_HI[sun_sign], "sankranti": sank, **({"sankranti_sign": SIGNS[sank_sign], "sankranti_sign_hi": SIGNS_HI[sank_sign]} if sank_sign is not None else {}),
             "yoga_ends": y_end.astimezone(zone).strftime("%H:%M") if y_end else None, "yoga_ends_next_day": bool(y_end and y_end.astimezone(zone).date() > d),
             "karana_ends": k_end.astimezone(zone).strftime("%H:%M") if k_end else None,
             "moon_sign": SIGNS[sign_of(moon)], "moon_sign_hi": SIGNS_HI[sign_of(moon)], "disha_shool_hi": DISHA_SHOOL[wd][0], "disha_shool": DISHA_SHOOL[wd][1],

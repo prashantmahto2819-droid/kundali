@@ -1270,6 +1270,6 @@ def bhavishya_from_payload(payload: dict) -> dict:
         raise BadRequest(str(exc)) from exc
     tz = str(payload.get("tz") or "Asia/Kolkata")
     today = _dt.now(ZoneInfo(tz)).date() if not payload.get("on") else _dt.fromisoformat(str(payload["on"])).date()
-    out = bhavishya.predict(c, today, tz)
+    out = bhavishya.predict_full(c, today, tz)
     out["name"] = payload.get("name") or ""
     return out

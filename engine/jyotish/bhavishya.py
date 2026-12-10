@@ -305,3 +305,195 @@ def predict(chart: dict, today: date, tz: str) -> dict:
             "method_en": "Events are timed by the dasha (lords connected to a house) with Jupiter/Saturn transits; days and weeks by the Moon's transit and tara-bala.",
             "note_hi": "ये परंपरागत नियमों से निकली संभावनाएँ हैं, पक्की भविष्यवाणी नहीं (DRAFT)। सेहत, धन या क़ानूनी फ़ैसलों के लिए संबंधित विशेषज्ञ से सलाह लें।",
             "note_en": "These are likelihoods from traditional rules, not certainties (DRAFT). Consult the right professional for health, money or legal decisions."}
+
+
+# ================================================================== organised view: promise, areas, health, profession, summary
+AREAS = {  # area → (houses for the birth promise, event keys for timing, remedy problem key)
+    "career": ([10, 6], ["career"], "career"), "money": ([2, 11], ["money", "expense"], "business"), "marriage": ([7], ["marriage"], "marriage_delay"),
+    "health": ([1, 6, 8], ["health"], "health"), "home": ([4], ["property"], "property"), "children": ([5], ["children"], "children"),
+    "education": ([4, 5, 9], ["education"], "education"), "travel": ([9, 12], ["travel"], "foreign"), "legal": ([6], ["dispute"], "legal"),
+    "luck": ([9], ["father_luck", "sudden"], None), "family": ([2, 3, 4], ["siblings"], "married_life"),
+}
+AREA_T = {"career": ("नौकरी / करियर", "Career", "💼"), "money": ("धन / आय", "Money", "💰"), "marriage": ("विवाह / रिश्ते", "Marriage", "💍"),
+          "health": ("स्वास्थ्य", "Health", "🩺"), "home": ("घर / वाहन / संपत्ति", "Home & property", "🏠"), "children": ("संतान", "Children", "👶"),
+          "education": ("पढ़ाई", "Education", "🎓"), "travel": ("यात्रा / विदेश", "Travel / abroad", "✈️"), "legal": ("विवाद / क़र्ज़", "Disputes / debt", "⚖️"),
+          "luck": ("भाग्य", "Fortune", "🍀"), "family": ("परिवार / भाई-बहन", "Family", "👪")}
+BENEFICS = {"Jupiter", "Venus", "Mercury", "Moon"}
+MALEFICS = {"Saturn", "Mars", "Rahu", "Ketu", "Sun"}
+KALAPURUSHA = ["सिर, मस्तिष्क", "चेहरा, गला, आँखें", "कंधे, बाँहें, फेफड़े", "छाती, पेट", "हृदय, पीठ का ऊपरी भाग", "पाचन, आँतें",
+               "गुर्दे, कमर", "प्रजनन व उत्सर्जन तंत्र", "कूल्हे, जाँघें, यकृत", "घुटने, जोड़, हड्डियाँ", "पिंडलियाँ, रक्त-संचार", "पैर, नींद"]
+KALAPURUSHA_EN = ["head, brain", "face, throat, eyes", "shoulders, arms, lungs", "chest, stomach", "heart, upper back", "digestion, intestines",
+                  "kidneys, lower back", "reproductive & excretory system", "hips, thighs, liver", "knees, joints, bones", "calves, circulation", "feet, sleep"]
+PLANET_BODY = {"Sun": ("हृदय, आँखें, हड्डियाँ, ऊर्जा", "heart, eyes, bones, vitality", "सुबह की धूप, आँखों और हृदय की नियमित जाँच", "morning sunlight, eye and heart check-ups"),
+               "Moon": ("मन, नींद, शरीर में पानी", "mind, sleep, body fluids", "पूरी नींद, पर्याप्त पानी, ध्यान", "enough sleep, water, meditation"),
+               "Mars": ("रक्त, रक्तचाप, चोट, सूजन", "blood, blood pressure, injuries, inflammation", "BP जाँच, गाड़ी/औज़ार में सावधानी, ग़ुस्सा कम", "BP checks, care with driving and tools, less anger"),
+               "Mercury": ("नसें, त्वचा, साँस, बोलचाल", "nerves, skin, breathing, speech", "स्क्रीन से विराम, प्राणायाम, त्वचा की देखभाल", "screen breaks, pranayama, skin care"),
+               "Jupiter": ("यकृत, चर्बी, शुगर", "liver, fat, blood sugar", "वज़न और शुगर की जाँच, तला-मीठा कम", "check weight and sugar, less fried and sweet food"),
+               "Venus": ("गुर्दे, हार्मोन, प्रजनन", "kidneys, hormones, reproductive health", "पानी, गुर्दे/हार्मोन की जाँच, संतुलित जीवन", "water, kidney/hormone check-ups, balance"),
+               "Saturn": ("जोड़, हड्डियाँ, दाँत, पुरानी तकलीफ़", "joints, bones, teeth, chronic issues", "नियमित व्यायाम, जोड़ों और दाँतों की देखभाल", "regular exercise, care of joints and teeth"),
+               "Rahu": ("एलर्जी, अनजानी/उलझी तकलीफ़, नशा", "allergies, puzzling complaints, addictions", "नशे से दूरी, एलर्जी पर ध्यान, दूसरी राय", "avoid intoxicants, watch allergies, second opinions"),
+               "Ketu": ("संक्रमण, अचानक तकलीफ़", "infections, sudden complaints", "साफ़-सफ़ाई, घाव/संक्रमण को हल्के में न लें", "hygiene, don't ignore wounds or infections")}
+PROFESSIONS = {"Sun": ("सरकारी सेवा, प्रशासन, राजनीति, चिकित्सा", "government, administration, politics, medicine"),
+               "Moon": ("जनसेवा, होटल/खान-पान, नर्सिंग, डेयरी, यात्रा", "public service, hospitality, nursing, dairy, travel"),
+               "Mars": ("पुलिस/सेना, इंजीनियरिंग, ज़मीन-जायदाद, खेल, सर्जरी", "police/army, engineering, real estate, sports, surgery"),
+               "Mercury": ("व्यापार, लेखा, IT, लेखन, शिक्षण, मीडिया", "trade, accounts, IT, writing, teaching, media"),
+               "Jupiter": ("शिक्षा, क़ानून, बैंकिंग/वित्त, परामर्श, धर्म", "education, law, banking/finance, counselling, religion"),
+               "Venus": ("कला, फ़ैशन, डिज़ाइन, सौंदर्य, मनोरंजन, वाहन", "arts, fashion, design, beauty, entertainment, vehicles"),
+               "Saturn": ("उद्योग, खनन, निर्माण, मज़दूर-प्रबंधन, तेल/लोहा", "industry, mining, construction, labour management, oil/iron"),
+               "Rahu": ("तकनीक, विदेश से जुड़ा काम, रिसर्च, आयात-निर्यात", "technology, foreign-linked work, research, import-export"),
+               "Ketu": ("अनुसंधान, आध्यात्म, चिकित्सा की बारीक शाखाएँ, कोडिंग", "research, spirituality, specialised medicine, coding")}
+
+
+def _p(chart, name):
+    return next(x for x in chart["planets"] if x["name"] == name)
+
+
+def promise(chart: dict) -> dict:
+    """What the birth chart promises for each life area (before timing): SAV bindus of the house, its lord's dignity and placement,
+    benefics/malefics in or aspecting the house. 'strong' / 'medium' / 'needs effort', with reasons."""
+    lagna = chart["lagna"]["sign"]; sav = (chart.get("ashtakavarga") or {}).get("sav", {}).get("by_sign") or [28] * 12
+    out = {}
+    for area, (houses, _, _) in AREAS.items():
+        sc, why_hi, why_en = 0.0, [], []
+        for h in houses[:2]:
+            sign = (lagna + h - 1) % 12; b = sav[sign]
+            if b >= 30:
+                sc += 1; why_hi.append(f"{h}वें भाव में {b} बिंदु (अच्छे)"); why_en.append(f"house {h} has {b} bindus (good)")
+            elif b <= 24:
+                sc -= 1; why_hi.append(f"{h}वें भाव में {b} बिंदु (कम)"); why_en.append(f"house {h} has only {b} bindus")
+            lord = SIGN_LORDS[sign]; lp = _p(chart, lord)
+            if lp.get("dignity") in ("exalted", "own"):
+                sc += 1; why_hi.append(f"{h}वें भाव का स्वामी {PLANETS_HI[lord]} बलवान ({'उच्च' if lp['dignity'] == 'exalted' else 'स्वराशि'})"); why_en.append(f"lord {lord} strong ({lp['dignity']})")
+            elif lp.get("dignity") == "debilitated":
+                sc -= 1; why_hi.append(f"{h}वें भाव का स्वामी {PLANETS_HI[lord]} नीच"); why_en.append(f"lord {lord} debilitated")
+            if lp["house"] in (6, 8, 12) and area not in ("legal", "travel"):
+                sc -= 0.5; why_hi.append(f"{PLANETS_HI[lord]} {lp['house']}वें भाव में"); why_en.append(f"{lord} in house {lp['house']}")
+            elif lp["house"] in (1, 4, 5, 7, 9, 10):
+                sc += 0.5
+            for x in chart["planets"]:
+                touches = x["house"] == h or h in (x.get("aspects_houses") or [])
+                if not touches:
+                    continue
+                if x["name"] in BENEFICS and h not in (6, 8, 12):
+                    sc += 0.5; why_hi.append(f"{PLANETS_HI[x['name']]} का शुभ प्रभाव {h}वें भाव पर"); why_en.append(f"benefic {x['name']} on house {h}")
+                elif x["name"] in MALEFICS and h not in (3, 6, 11) and x["house"] == h:
+                    sc -= 0.5; why_hi.append(f"{PLANETS_HI[x['name']]} {h}वें भाव में"); why_en.append(f"{x['name']} in house {h}")
+        band = "strong" if sc >= 2 else "medium" if sc >= 0 else "effort"
+        out[area] = {"score": round(sc, 1), "band": band, "band_hi": {"strong": "मज़बूत", "medium": "सामान्य", "effort": "मेहनत से"}[band],
+                     "band_en": {"strong": "strong", "medium": "moderate", "effort": "needs effort"}[band], "why_hi": why_hi[:5], "why_en": why_en[:5]}
+    return out
+
+
+def health(chart: dict, life: list[dict], year: list[dict]) -> dict:
+    """Traditional health indications (not a diagnosis): vitality from the lagna, body areas from the 6th/8th signs and weak planets,
+    care periods from the timing engine, and simple lifestyle habits."""
+    lagna = chart["lagna"]["sign"]; sav = (chart.get("ashtakavarga") or {}).get("sav", {}).get("by_sign") or [28] * 12
+    ll = _p(chart, SIGN_LORDS[lagna])
+    v = (1 if sav[lagna] >= 30 else -1 if sav[lagna] <= 24 else 0) + (1 if ll.get("dignity") in ("exalted", "own") else -1 if ll.get("dignity") == "debilitated" else 0) \
+        + (-1 if ll["house"] in (6, 8, 12) else 1 if ll["house"] in (1, 4, 5, 7, 9, 10) else 0)
+    vit = "strong" if v >= 2 else "medium" if v >= 0 else "care"
+    watch = []
+    for h in (6, 8):
+        s = (lagna + h - 1) % 12
+        watch.append({"from_hi": f"{h}वाँ भाव ({SIGNS_HI[s]})", "from_en": f"house {h}", "area_hi": KALAPURUSHA[s], "area_en": KALAPURUSHA_EN[s]})
+    weak = []
+    for x in chart["planets"]:
+        bad = []
+        if x.get("dignity") == "debilitated":
+            bad.append(("नीच", "debilitated"))
+        if x["house"] in (6, 8, 12) and x["name"] not in ("Rahu", "Ketu"):
+            bad.append((f"{x['house']}वें भाव में", f"in house {x['house']}"))
+        with_m = [o["name"] for o in chart["planets"] if o["name"] != x["name"] and o["sign"] == x["sign"] and o["name"] in ("Saturn", "Rahu", "Ketu", "Mars")]
+        if with_m and x["name"] not in ("Rahu", "Ketu"):
+            bad.append(("साथ में " + ", ".join(PLANETS_HI[o] for o in with_m), "with " + ", ".join(with_m)))
+        if bad:
+            b = PLANET_BODY[x["name"]]
+            weak.append({"planet": x["name"], "planet_hi": PLANETS_HI[x["name"]], "why_hi": "; ".join(a for a, _ in bad), "why_en": "; ".join(c for _, c in bad),
+                         "area_hi": b[0], "area_en": b[1], "habit_hi": b[2], "habit_en": b[3]})
+    weak.sort(key=lambda w: -len(w["why_hi"]))
+    care_year = []                                     # consecutive health-care months merged into spans
+    for g in year:
+        if any(e["key"] == "health" and not e["good"] for e in g["events"]):
+            if care_year and (care_year[-1]["to"][0] * 12 + care_year[-1]["to"][1] + 1) == g["from"][0] * 12 + g["from"][1]:
+                care_year[-1]["to"] = g["to"]
+            else:
+                care_year.append({"from": g["from"], "to": g["to"]})
+    def _pick(good):
+        rows = [(e, p) for p in life for e in p["events"] if e["key"] == "health" and e["good"] == good]
+        strong = [r for r in rows if r[0]["level"] == "strong"]
+        rows = strong or sorted(rows, key=lambda r: -r[0]["score"])[:2]   # only the clearest periods, not every mild signal
+        rows.sort(key=lambda r: r[1]["start"])
+        out = []
+        for _, p in rows:                                # back-to-back antardashas become one span
+            if out and out[-1]["end"] == p["start"]:
+                out[-1].update(end=p["end"], age_to=p["age_to"], ad_hi=out[-1]["ad_hi"] + ", " + p["ad_hi"], ad=out[-1]["ad"] + ", " + p["ad"])
+            else:
+                out.append({"start": p["start"], "end": p["end"], "md_hi": p["md_hi"], "ad_hi": p["ad_hi"], "md": p["md"], "ad": p["ad"], "age_from": p["age_from"], "age_to": p["age_to"]})
+        return out
+    care_life, good_life = _pick(False), _pick(True)
+    return {"vitality": vit, "vitality_hi": {"strong": "अच्छी जीवनी-शक्ति", "medium": "सामान्य जीवनी-शक्ति", "care": "सेहत पर नियमित ध्यान ज़रूरी"}[vit],
+            "vitality_en": {"strong": "good vitality", "medium": "average vitality", "care": "needs regular care"}[vit],
+            "lagna_lord_hi": f"लग्नेश {PLANETS_HI[ll['name']]} {ll['house']}वें भाव में" + (f" ({'उच्च' if ll.get('dignity') == 'exalted' else 'स्वराशि' if ll.get('dignity') == 'own' else 'नीच'})" if ll.get("dignity") else ""),
+            "lagna_lord_en": f"lagna lord {ll['name']} in house {ll['house']}" + (f" ({ll['dignity']})" if ll.get("dignity") else ""),
+            "watch": watch, "planets": weak[:5], "care_months": care_year, "care_periods": care_life, "good_periods": good_life,
+            "habits_hi": ["रोज़ 30 मिनट टहलना/योग", "साल में एक बार पूरी स्वास्थ्य जाँच", "समय पर भोजन और 7-8 घंटे की नींद"],
+            "habits_en": ["30 minutes of walking or yoga daily", "a full health check-up once a year", "regular meals and 7-8 hours of sleep"],
+            "note_hi": "यह परंपरागत ज्योतिषीय संकेत है, चिकित्सा-निदान नहीं। कोई भी तकलीफ़ हो तो डॉक्टर से मिलें; दवा और इलाज डॉक्टर की सलाह से ही।",
+            "note_en": "Traditional astrological indications, not a medical diagnosis. See a doctor for any complaint; medicines and treatment only on medical advice."}
+
+
+def profession(chart: dict) -> dict:
+    lagna = chart["lagna"]["sign"]; tenth = (lagna + 9) % 12
+    lord = SIGN_LORDS[tenth]
+    pl = [lord] + [x["name"] for x in chart["planets"] if x["house"] == 10 and x["name"] != lord]
+    seen = []
+    for x in pl:
+        if x not in seen:
+            seen.append(x)
+    return {"tenth_sign_hi": SIGNS_HI[tenth], "lord": lord, "lord_hi": PLANETS_HI[lord],
+            "fields": [{"planet": x, "planet_hi": PLANETS_HI[x], "hi": PROFESSIONS[x][0], "en": PROFESSIONS[x][1]} for x in seen[:3]],
+            "note_hi": "10वें भाव के स्वामी और उसमें बैठे ग्रहों से काम के क्षेत्र का संकेत; अंतिम चुनाव रुचि और योग्यता से करें।",
+            "note_en": "Fields indicated by the 10th lord and planets in the 10th; choose by interest and ability."}
+
+
+def by_area(year_raw: list[dict], life: list[dict], prom: dict) -> dict:
+    out = {}
+    for area, (_, keys, upay_key) in AREAS.items():
+        months_good, months_care = [], []
+        for m in year_raw:
+            for e in m["events"]:
+                if e["key"] in keys:
+                    (months_good if e["good"] else months_care).append({"year": m["year"], "month": m["month"], "level": e["level"], "text_hi": e["text_hi"], "text_en": e["text_en"]})
+        periods = [{"start": p["start"], "end": p["end"], "age_from": p["age_from"], "age_to": p["age_to"], "md_hi": p["md_hi"], "ad_hi": p["ad_hi"], "md": p["md"], "ad": p["ad"],
+                    "good": e["good"], "level": e["level"], "text_hi": e["text_hi"], "text_en": e["text_en"]}
+                   for p in life for e in p["events"] if e["key"] in keys]
+        now = next((e for e in (year_raw[0]["events"] if year_raw else []) if e["key"] in keys), None)
+        out[area] = {"title_hi": AREA_T[area][0], "title_en": AREA_T[area][1], "icon": AREA_T[area][2], "promise": prom[area], "now": now,
+                     "good_months": months_good, "care_months": months_care, "periods": periods, "upay": upay_key}
+    return out
+
+
+def summary(areas: dict) -> list[dict]:
+    """Headline items for the next 12 months: the first strong good window per area, then caution windows."""
+    items = []
+    for a, d in areas.items():
+        g = [m for m in d["good_months"] if m["level"] == "strong"] or d["good_months"]
+        if g:
+            items.append({"area": a, "icon": d["icon"], "title_hi": d["title_hi"], "title_en": d["title_en"], "good": True, "year": g[0]["year"], "month": g[0]["month"],
+                          "text_hi": g[0]["text_hi"], "text_en": g[0]["text_en"], "strong": g[0]["level"] == "strong"})
+    for a, d in areas.items():
+        c = [m for m in d["care_months"] if m["level"] == "strong"]
+        if c:
+            items.append({"area": a, "icon": d["icon"], "title_hi": d["title_hi"], "title_en": d["title_en"], "good": False, "year": c[0]["year"], "month": c[0]["month"],
+                          "text_hi": c[0]["text_hi"], "text_en": c[0]["text_en"], "strong": True})
+    items.sort(key=lambda x: (not x["good"], not x["strong"], x["year"], x["month"]))
+    return items[:8]
+
+
+def predict_full(chart: dict, today: date, tz: str) -> dict:
+    base = predict(chart, today, tz)
+    year_raw = year_view(chart, today, tz)
+    prom = promise(chart)
+    areas = by_area(year_raw, base["life"], prom)
+    base.update({"promise": prom, "areas": areas, "summary": summary(areas), "health": health(chart, base["life"], base["year"]), "profession": profession(chart)})
+    return base

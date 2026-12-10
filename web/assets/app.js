@@ -1114,6 +1114,7 @@ $('yago').onclick = async () => {
 
   // ---- "नया क्या है" (what's new): red dot until the newest item has been seen ----
   const NEWS = [
+    {id: '2026-12-10b', em: '🩺', t: 'भविष्यफल अब व्यवस्थित + स्वास्थ्य', d: 'सारांश, विषय अनुसार (करियर, धन, विवाह, घर, संतान…), कुंडली में क्या लिखा है, अनुकूल महीने, स्वास्थ्य संकेत और प्रिंट/PDF। WhatsApp पर रोज़ और हर माह आपका निजी फल।', go: 't-dash'},
     {id: '2026-12-10a', em: '🔮', t: 'भविष्यफल — आगे क्या होगा', d: 'आज, सप्ताह, माह, 12 महीने और अगले 20 वर्ष: नौकरी, धन, विवाह, घर, यात्रा, सेहत के संभावित घटनाक्रम, कारण सहित।', go: 't-dash'},
     {id: '2026-11-21h', em: '📦', t: 'मेरे ऑर्डर और परिवार मिलान', d: 'शॉप में अपने सारे ऑर्डर की स्थिति; डैशबोर्ड में परिवार के दो लोगों का एक-क्लिक मिलान; WhatsApp पर उपाय और रत्न।', go: 't-shop'},
     {id: '2026-11-21g', em: '💎', t: 'उपाय, राशि रत्न और रत्न शॉप', d: 'समस्या चुनिए — आपकी कुंडली से मंत्र, दान, व्रत; कौन-सा रत्न पहनें; प्रमाणित रत्न ऑर्डर कीजिए।', go: 't-upay'},
@@ -2173,6 +2174,7 @@ async function openReport(path, body) {
     } catch (e) { $('up_out').innerHTML = `<div class="card">⚠️ ${esc(e.message)}</div>`; }
   }
   $('up_probs').addEventListener('click', e => { const c = e.target.closest('[data-p]'); if (c) showPlan(c.dataset.p); });
+  window.openUpay = key => { window.showTab('t-upay'); setTimeout(() => { showPlan(key); window.scrollTo({top: 0}); }, 60); };
   $('up_moon').onchange = () => { const on = document.querySelector('#up_probs .chip.on'); if (on) showPlan(on.dataset.p); };
   document.addEventListener('click', e => {
     const c = e.target.closest('[data-copy]'); if (c) { navigator.clipboard?.writeText(c.dataset.copy); c.textContent = '✓'; setTimeout(() => { c.textContent = '📋'; }, 1200); }
@@ -2309,6 +2311,7 @@ async function openReport(path, body) {
   const DAY_HI = ['रवि', 'सोम', 'मंगल', 'बुध', 'गुरु', 'शुक्र', 'शनि'], DAY_EN = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
   const mon = (y, m) => (EN() ? MON_EN : MON_HI)[m - 1] + ' ' + y;
   const span = g => (g.from[0] === g.to[0] && g.from[1] === g.to[1]) ? mon(...g.from) : `${mon(...g.from)} – ${mon(...g.to)}`;
+  const ym = s => mon(+s.slice(0, 4), +s.slice(5, 7)), rng = p => `${ym(p.start)} – ${ym(p.end)}`;
   const ev = e => { const en = EN(); return `<div class="bev ${e.good ? 'g' : 'c'}"><span class="i">${e.icon}</span><div><b>${esc(en ? e.title_en : e.title_hi)}</b> <span class="lv ${e.level}">${esc(en ? e.level_en : e.level_hi)}</span><br>${esc(en ? e.text_en : e.text_hi)}
     <details><summary>${en ? 'why' : 'क्यों'}</summary><ul>${(en ? e.why_en : e.why_hi).map(w => `<li>${esc(w)}</li>`).join('')}</ul></details></div></div>`; };
   // only what CHANGES gets a full card; events that simply continue from the previous span become small chips
@@ -2323,23 +2326,82 @@ async function openReport(path, body) {
         ${!sp.events.length ? `<p class="muted">${en ? 'Steady period' : 'सामान्य / स्थिर समय'}</p>` : ''}</div>`;
     }).join('');
   }
+  const BAND = {strong: 'g', medium: 'm', effort: 'c'};
+  const monChips = (arr, cls) => arr.length ? `<div class="bmon">${arr.map(m => `<span class="${cls}${m.level === 'strong' ? ' s' : ''}">${mon(m.year, m.month)}</span>`).join('')}</div>` : '';
+  function areaPane(box, d, a) {
+    const en = EN(), A = d.areas[a], P = A.promise;
+    const goodTxt = A.good_months[0], careTxt = A.care_months[0];
+    const per = A.periods.filter((p, i, arr) => !i || arr[i - 1].start !== p.start || arr[i - 1].good !== p.good);
+    return `<div class="barea">
+      <div class="bpro ${BAND[P.band]}"><span class="i">${A.icon}</span><div><b>${esc(en ? A.title_en : A.title_hi)}</b> — ${en ? 'birth-chart promise' : 'जन्म-कुंडली में'}: <b>${esc(en ? P.band_en : P.band_hi)}</b>
+        ${(en ? P.why_en : P.why_hi).length ? `<ul>${(en ? P.why_en : P.why_hi).map(w => `<li>${esc(w)}</li>`).join('')}</ul>` : ''}</div></div>
+      ${a === 'career' && d.profession ? `<div class="bsub"><b>${en ? 'Suitable fields' : 'अनुकूल कार्य-क्षेत्र'}</b> <span class="muted small">(${en ? '10th lord' : 'दशमेश'} ${esc(en ? d.profession.lord : d.profession.lord_hi)})</span>
+        <ul>${d.profession.fields.map(f => `<li><b>${esc(en ? f.planet : f.planet_hi)}:</b> ${esc(en ? f.en : f.hi)}</li>`).join('')}</ul><p class="muted small">${esc(en ? d.profession.note_en : d.profession.note_hi)}</p></div>` : ''}
+      <div class="bsub"><b>${en ? 'Right now' : 'अभी'}</b>: ${A.now ? `<span class="${A.now.good ? 'gt' : 'ct'}">${esc(en ? A.now.text_en : A.now.text_hi)}</span>` : `<span class="muted">${en ? 'no special signal this month' : 'इस माह कोई विशेष संकेत नहीं'}</span>`}</div>
+      <div class="bsub"><b>${en ? 'Next 12 months — favourable' : 'अगले 12 महीने — अनुकूल समय'}</b>${monChips(A.good_months, 'g') || `<p class="muted small">${en ? 'No strong window this year' : 'इस वर्ष कोई प्रबल समय नहीं'}</p>`}${goodTxt ? `<p class="small">${esc(en ? goodTxt.text_en : goodTxt.text_hi)}</p>` : ''}
+        ${A.care_months.length ? `<b>${en ? 'Take care' : 'सावधानी'}</b>${monChips(A.care_months, 'c')}<p class="small">${esc(en ? careTxt.text_en : careTxt.text_hi)}</p>` : ''}</div>
+      <div class="bsub"><b>${en ? 'Next 20 years' : 'आगे 20 वर्ष'}</b>${per.length ? `<ul class="bper">${per.map(p => `<li class="${p.good ? 'g' : 'c'}"><b>${rng(p)}</b> <span class="muted small">(${en ? 'age' : 'आयु'} ${Math.floor(p.age_from)}–${Math.ceil(p.age_to)}, ${esc(en ? p.md + ' › ' + p.ad : p.md_hi + ' › ' + p.ad_hi)})</span> ${p.level === 'strong' ? `<span class="lv strong">${en ? 'strong' : 'प्रबल'}</span>` : ''}<br>${esc(en ? p.text_en : p.text_hi)}</li>`).join('')}</ul>` : `<p class="muted small">${en ? 'No marked period' : 'कोई विशेष अवधि नहीं'}</p>`}</div>
+      ${A.upay ? `<button type="button" class="ghost sm" data-bupay="${A.upay}">🪔 ${en ? 'Remedies for this' : 'इसके उपाय देखें'}</button>` : ''}</div>`;
+  }
+  function healthPane(d) {
+    const en = EN(), H = d.health; if (!H) return '';
+    return `<div class="bpro ${H.vitality === 'strong' ? 'g' : H.vitality === 'medium' ? 'm' : 'c'}"><span class="i">🩺</span><div><b>${esc(en ? H.vitality_en : H.vitality_hi)}</b><br><span class="small">${esc(en ? H.lagna_lord_en : H.lagna_lord_hi)}</span></div></div>
+      <div class="bsub"><b>${en ? 'Body areas to look after' : 'शरीर के इन हिस्सों का ध्यान रखें'}</b><ul>${H.watch.map(w => `<li>${esc(en ? w.area_en : w.area_hi)} <span class="muted small">(${esc(en ? w.from_en : w.from_hi)})</span></li>`).join('')}
+        ${H.planets.map(p => `<li><b>${esc(en ? p.planet : p.planet_hi)}</b> (${esc(en ? p.why_en : p.why_hi)}): ${esc(en ? p.area_en : p.area_hi)}<br><span class="muted small">✔ ${esc(en ? p.habit_en : p.habit_hi)}</span></li>`).join('')}</ul></div>
+      <div class="bsub"><b>${en ? 'Care periods' : 'सावधानी का समय'}</b>${H.care_months.length ? `<div class="bmon">${H.care_months.map(g => `<span class="c">${esc(span(g))}</span>`).join('')}</div>` : `<p class="muted small">${en ? 'No marked care month in the next 12 months' : 'अगले 12 महीनों में कोई विशेष सावधानी-माह नहीं'}</p>`}
+        ${H.care_periods.length ? `<p class="small">${en ? 'Longer periods' : 'लंबी अवधि'}: ${H.care_periods.map(p => `${rng(p)} (${en ? 'age' : 'आयु'} ${Math.floor(p.age_from)}–${Math.ceil(p.age_to)})`).join(' · ')}</p>` : ''}
+        ${H.good_periods.length ? `<p class="small gt">${en ? 'Recovery / good-health periods' : 'सुधार / अच्छी सेहत का समय'}: ${H.good_periods.map(rng).join(' · ')}</p>` : ''}</div>
+      <div class="bsub"><b>${en ? 'Everyday habits' : 'रोज़ की आदतें'}</b><ul>${(en ? H.habits_en : H.habits_hi).map(x => `<li>${esc(x)}</li>`).join('')}</ul></div>
+      <button type="button" class="ghost sm" data-bupay="health">🪔 ${en ? 'Remedies for health' : 'स्वास्थ्य के उपाय'}</button>
+      <p class="bnote">⚕️ ${esc(en ? H.note_en : H.note_hi)}</p>`;
+  }
   function render(box, d) {
     const en = EN(), T = d.today;
     const dd = x => { const dt = new Date(x.date + 'T12:00:00'); return `${(en ? DAY_EN : DAY_HI)[dt.getDay()]} ${dt.getDate()}`; };
-    const tabs = [['b-day', en ? 'Today' : 'आज'], ['b-week', en ? 'This week' : 'सप्ताह'], ['b-month', en ? 'This month' : 'इस माह'], ['b-year', en ? '12 months' : '12 महीने'], ['b-life', en ? 'Next 20 years' : 'आगे 20 वर्ष']];
-    const M = d.month;
-    box.innerHTML = `<div class="btabs">${tabs.map((t, i) => `<button type="button" class="chip ${i ? '' : 'on'}" data-bt="${t[0]}">${t[1]}</button>`).join('')}</div>
-      <div class="bpane on" id="${box.id}-b-day"><div class="bday ${T.grade}"><b>${esc(en ? T.text_en : T.text_hi)}</b><span>${en ? 'Good for' : 'इसके लिए अच्छा'}: ${esc(en ? T.for_en : T.for_hi)}</span></div>
-        ${M.events.length ? `<h4>${en ? 'Running now (dasha + transits)' : 'अभी चल रहा समय (दशा + गोचर)'}</h4>${M.events.slice(0, 3).map(ev).join('')}` : ''}</div>
-      <div class="bpane" id="${box.id}-b-week"><div class="bweek">${d.week.map(x => `<div class="bd ${x.grade}${x.date === d.week_best ? ' best' : ''}"><b>${dd(x)}</b><span>${esc(en ? x.text_en : x.text_hi)}</span><i>${esc(en ? x.for_en : x.for_hi)}</i></div>`).join('')}</div>
+    const tabs = [['b-sum', en ? 'Summary' : 'सारांश'], ['b-day', en ? 'Today & week' : 'आज व सप्ताह'], ['b-month', en ? 'This month' : 'इस माह'], ['b-area', en ? 'By topic' : 'विषय अनुसार'],
+      ['b-health', en ? 'Health' : 'स्वास्थ्य'], ['b-year', en ? '12 months' : '12 महीने'], ['b-life', en ? '20 years' : '20 वर्ष']];
+    const M = d.month, keys = Object.keys(d.areas || {});
+    const sum = (d.summary || []);
+    box.innerHTML = `<div class="btabs">${tabs.map((t, i) => `<button type="button" class="chip ${i ? '' : 'on'}" data-bt="${t[0]}">${t[1]}</button>`).join('')}<button type="button" class="chip" data-bprint>🖨️ ${en ? 'Print' : 'प्रिंट/PDF'}</button></div>
+      <div class="bpane on" id="${box.id}-b-sum"><div class="bday ${T.grade}"><b>${en ? 'Today' : 'आज'}: ${esc(en ? T.text_en : T.text_hi)}</b><span>${en ? 'Good for' : 'इसके लिए अच्छा'}: ${esc(en ? T.for_en : T.for_hi)}</span></div>
+        <h4>${en ? 'Highlights of the next 12 months' : 'अगले 12 महीनों की मुख्य बातें'}</h4>
+        ${sum.length ? `<ul class="bhl">${sum.map(x => `<li class="${x.good ? 'g' : 'c'}"><span class="i">${x.icon}</span><div><b>${esc(en ? x.title_en : x.title_hi)}</b> · <b>${mon(x.year, x.month)}</b>${x.good ? '' : ` <span class="kf bad">${en ? 'care' : 'सावधानी'}</span>`}<br><span class="small">${esc(en ? x.text_en : x.text_hi)}</span></div></li>`).join('')}</ul>` : `<p class="muted">${en ? 'A steady year without sharp turns.' : 'स्थिर वर्ष — कोई बड़ा मोड़ नहीं।'}</p>`}
+        <h4>${en ? 'Life areas in your birth chart' : 'जन्म-कुंडली में जीवन के क्षेत्र'}</h4>
+        <div class="bgrid">${keys.map(k => { const A = d.areas[k]; return `<button type="button" class="bcell ${BAND[A.promise.band]}" data-barea="${k}"><span>${A.icon}</span><b>${esc(en ? A.title_en : A.title_hi)}</b><i>${esc(en ? A.promise.band_en : A.promise.band_hi)}</i></button>`; }).join('')}</div>
+        <p class="muted small">${en ? 'Tap an area for its full timing.' : 'किसी क्षेत्र पर टैप करें — उसका पूरा समय-विवरण खुलेगा।'}</p></div>
+      <div class="bpane" id="${box.id}-b-day"><div class="bday ${T.grade}"><b>${esc(en ? T.text_en : T.text_hi)}</b><span>${en ? 'Good for' : 'इसके लिए अच्छा'}: ${esc(en ? T.for_en : T.for_hi)}</span></div>
+        <h4>${en ? 'This week' : 'यह सप्ताह'}</h4><div class="bweek">${d.week.map(x => `<div class="bd ${x.grade}${x.date === d.week_best ? ' best' : ''}"><b>${dd(x)}</b><span>${esc(en ? x.text_en : x.text_hi)}</span><i>${esc(en ? x.for_en : x.for_hi)}</i></div>`).join('')}</div>
         <p class="muted small">${en ? 'Best day' : 'सबसे अच्छा दिन'}: <b>${dd(d.week.find(x => x.date === d.week_best))}</b> · ${en ? 'Take care' : 'सावधानी'}: <b>${dd(d.week.find(x => x.date === d.week_care))}</b></p></div>
       <div class="bpane" id="${box.id}-b-month"><p><b>${mon(M.year, M.month)}</b> · ${en ? 'dasha' : 'दशा'}: ${M.dasha.map(x => esc(en ? x.lord : x.lord_hi)).join(' › ')} ${M.sade_sati && M.sade_sati.active ? `<span class="kf bad">${en ? 'Sade Sati' : 'साढ़ेसाती'}</span>` : ''}</p>
         <div class="btr">${M.transits.map(t => `<span class="${t.good ? 'g' : 'c'}">${esc(en ? t.planet : t.planet_hi)} (${t.house}): ${esc(en ? t.text_en : t.text_hi)}</span>`).join('')}</div>
         ${M.events.length ? M.events.map(ev).join('') : `<p class="muted">${en ? 'No major event signal this month.' : 'इस माह कोई बड़ा घटना-संकेत नहीं।'}</p>`}</div>
+      <div class="bpane" id="${box.id}-b-area"><div class="btabs bareas">${keys.map((k, i) => `<button type="button" class="chip ${i ? '' : 'on'}" data-ba="${k}">${d.areas[k].icon} ${esc(en ? d.areas[k].title_en : d.areas[k].title_hi)}</button>`).join('')}</div><div class="bareabody">${keys.length ? areaPane(box, d, keys[0]) : ''}</div></div>
+      <div class="bpane" id="${box.id}-b-health">${healthPane(d)}</div>
       <div class="bpane" id="${box.id}-b-year">${timeline(d.year.map(g => ({head: span(g), sub: g.dasha, events: g.events})))}</div>
-      <div class="bpane" id="${box.id}-b-life">${timeline(d.life.map(p => ({head: `${p.start.slice(0, 7)} – ${p.end.slice(0, 7)}`, sub: `${en ? 'age' : 'आयु'} ${Math.floor(p.age_from)}–${Math.ceil(p.age_to)} · ${en ? p.md + ' › ' + p.ad : p.md_hi + ' › ' + p.ad_hi}`, events: p.events})))}</div>
+      <div class="bpane" id="${box.id}-b-life">${timeline(d.life.map(p => ({head: rng(p), sub: `${en ? 'age' : 'आयु'} ${Math.floor(p.age_from)}–${Math.ceil(p.age_to)} · ${en ? p.md + ' › ' + p.ad : p.md_hi + ' › ' + p.ad_hi}`, events: p.events})))}</div>
       <p class="muted small">${esc(en ? d.method_en : d.method_hi)}<br>${esc(en ? d.note_en : d.note_hi)}</p>`;
-    box.querySelectorAll('[data-bt]').forEach(b => b.onclick = () => { box.querySelectorAll('[data-bt]').forEach(x => x.classList.toggle('on', x === b)); box.querySelectorAll('.bpane').forEach(p => p.classList.toggle('on', p.id === `${box.id}-${b.dataset.bt}`)); });
+    const go = id => { box.querySelectorAll('[data-bt]').forEach(x => x.classList.toggle('on', x.dataset.bt === id)); box.querySelectorAll('.bpane').forEach(p => p.classList.toggle('on', p.id === `${box.id}-${id}`)); };
+    const area = k => { box.querySelectorAll('[data-ba]').forEach(x => x.classList.toggle('on', x.dataset.ba === k)); box.querySelector('.bareabody').innerHTML = areaPane(box, d, k); };
+    box.querySelectorAll('[data-bt]').forEach(b => b.onclick = () => go(b.dataset.bt));
+    box.onclick = e => {
+      const c = e.target.closest('[data-barea]'); if (c) { if (c.dataset.barea === 'health') go('b-health'); else { go('b-area'); area(c.dataset.barea); } return; }
+      const a = e.target.closest('[data-ba]'); if (a) { area(a.dataset.ba); return; }
+      const u = e.target.closest('[data-bupay]'); if (u && window.openUpay) { window.openUpay(u.dataset.bupay); return; }
+      if (e.target.closest('[data-bprint]')) printAll(box, d);
+    };
+  }
+  function printAll(box, d) {
+    const en = EN(), keys = Object.keys(d.areas || {});
+    const w = window.open('', '_blank'); if (!w) return;
+    const css = `body{font-family:system-ui,'Noto Sans Devanagari',sans-serif;max-width:760px;margin:20px auto;padding:0 16px;color:#222;line-height:1.5}h1{font-size:1.4rem}h2{font-size:1.1rem;border-bottom:1px solid #ccc;padding-bottom:4px;margin-top:22px}
+      .bmon span{display:inline-block;border:1px solid #bbb;border-radius:99px;padding:0 8px;margin:2px;font-size:.85rem}.muted{color:#666}.small{font-size:.85rem}ul{padding-left:20px}button{display:none}.bpro{display:flex;gap:8px}.i{font-size:1.3rem}.lv{font-size:.75rem;border:1px solid #999;border-radius:99px;padding:0 6px}.bnote{border:1px solid #c33;padding:8px;border-radius:8px}`;
+    w.document.write(`<!doctype html><html lang="${en ? 'en' : 'hi'}"><meta charset="utf-8"><title>${en ? 'Predictions' : 'भविष्यफल'}</title><style>${css}</style><body>
+      <h1>🔮 ${en ? 'Predictions' : 'भविष्यफल'}${d.name ? ' — ' + esc(d.name) : ''}</h1><p class="muted small">${new Date().toLocaleDateString(en ? 'en-IN' : 'hi-IN')}</p>
+      <h2>${en ? 'Highlights of the next 12 months' : 'अगले 12 महीनों की मुख्य बातें'}</h2><ul>${(d.summary || []).map(x => `<li>${x.icon} <b>${esc(en ? x.title_en : x.title_hi)} · ${mon(x.year, x.month)}</b>${x.good ? '' : ` (${en ? 'care' : 'सावधानी'})`} — ${esc(en ? x.text_en : x.text_hi)}</li>`).join('')}</ul>
+      ${keys.map(k => `<h2>${d.areas[k].icon} ${esc(en ? d.areas[k].title_en : d.areas[k].title_hi)}</h2>${areaPane(box, d, k)}`).join('')}
+      <h2>🩺 ${en ? 'Health' : 'स्वास्थ्य'}</h2>${healthPane(d)}
+      <p class="muted small">${esc(en ? d.method_en : d.method_hi)}<br>${esc(en ? d.note_en : d.note_hi)}</p></body></html>`);
+    w.document.close(); setTimeout(() => { try { w.print(); } catch (e) {} }, 400);
   }
   const cache = {};
   window.loadBhavishya = async (box, body) => {
