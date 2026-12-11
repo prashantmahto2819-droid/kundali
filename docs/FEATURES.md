@@ -190,3 +190,12 @@ Tarot (78 cards, 3 spreads), numerology (moolank, bhagyank, name numbers, Lo Shu
   - **Family comparison** on the dashboard (`POST /v1/bhavishya/family`, up to 8 people): today, this month and favourable/care months per area, side by side.
   - **"क्या यह सही निकला?"** 👍/👎 on this month's events (`POST /v1/bhavishya/feedback`, anonymous: event, flavour, level, month), with per-rule accuracy in the admin panel's "🔮 भविष्यफल राय" tab (`/v1/bhavishya/feedback/stats`, admin key).
   - **Regional languages** (te, kn, mr, gu, bn, ta, ml): the daily WhatsApp gets "for you today: good/mixed/care day", the monthly digest the month's events with favourable/care, and the regional patrika page a "life areas in your chart" table (`bhavishya_regional.py`, draft wording). The web app itself is Hindi/English only.
+
+- **Life guide, explained like an astrologer (2026-12-11b)** — `jeevan.py`, returned as `guide` in `/v1/bhavishya` (optional `here_lat/here_lon/here_tz` for today's clock times):
+  - **What your chart says** for each of the 11 areas: which house, its sign and lord, where the lord sits and what that means, planets in the house (planet-in-house rules), Jupiter/Saturn/Mars aspects, bindus, a plain verdict, do and avoid (from the planets that trouble that area).
+  - **Today, task by task**: travel, business, boss/interview, money, shopping, property, treatment, study, relationship talks, court — good / ok / avoid with reasons (Moon from natal Moon, tara, the task's planet in transit and retrograde, weekday, running dasha) and clock times (the planet's hora or a good choghadiya, outside Rahu kaal). Travel adds disha shool with the traditional remedy, chandrashtama and good start times; a health line for the day; the best day this week per task.
+  - **Month and year**: do / avoid for this month, and a month-by-month table for 12 months.
+  - **Difficult times** for 20 years: dasha care periods (merged per period), Sade Sati, Ashtama and Kantaka Shani, Rahu/Ketu over the Moon sign — what may happen, why, do, avoid, remedies, with "running now".
+  - **Business & promotion**: business growth (which ways suit, verdict, steps, what blocks, best months and longer periods), promotion (10th lord, Sun, Saturn) and new job.
+  - WhatsApp daily: "✅ आज अच्छा / ⛔ आज टालें" lines with the tasks.
+  - Lifespan / death is deliberately not predicted (stated in the Health tab).

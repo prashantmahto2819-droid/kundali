@@ -422,6 +422,15 @@ def compose_personal_alerts(sub: dict, d: date) -> str:
         ch3 = chart_from_payload({**birth, "dasha_level": 3})
         dv = bhavishya.day_view(ch3, d, sub["tz"])
         L.append(("🔮 आज आपके लिए: " if hi else "🔮 For you today: ") + (dv["text_hi"] if hi else dv["text_en"]) + (" — अच्छा: " if hi else " — good for: ") + (dv["for_hi"] if hi else dv["for_en"]))
+        from . import jeevan
+        mev = bhavishya.month_view(ch3, d, sub["tz"])["events"]
+        acts, _, _ = jeevan._act_scores(ch3, d, sub["tz"], mev)
+        good = [jeevan.ACTS[k][0 if hi else 1] for k, v in sorted(acts.items(), key=lambda kv: -kv[1]["score"]) if v["verdict"] == "good"][:3]
+        bad = [jeevan.ACTS[k][0 if hi else 1] for k, v in acts.items() if v["verdict"] == "avoid"][:3]
+        if good:
+            L.append(("✅ आज अच्छा: " if hi else "✅ Good today: ") + ", ".join(good))
+        if bad:
+            L.append(("⛔ आज टालें: " if hi else "⛔ Avoid today: ") + ", ".join(bad))
     except Exception:
         pass
     for ev in a["today"]:

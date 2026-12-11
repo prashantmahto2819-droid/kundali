@@ -93,3 +93,28 @@ def test_regional_prediction_labels():
     sub = {"lang": "gu", "tz": "Asia/Kolkata", "lat": 23.18, "lon": 79.99, "birth": json.dumps(B)}
     assert "આજે તમારા માટે" in notify.compose_daily(sub, date(2026, 12, 11))
     assert notify.compose_month_prediction(sub, date(2026, 12, 1)).startswith("🔮 *આ મહિને તમારા માટે*")
+
+
+def test_life_guide_reading_today_troubles_goals():
+    r = handlers.bhavishya_from_payload({**B, "on": "2026-12-11", "here_lat": 28.61, "here_lon": 77.2})
+    g = r["guide"]
+    m = g["reading"]["marriage"]
+    assert m["paras_hi"][0].startswith("विवाह / रिश्ते के लिए कुंडली का सातवाँ भाव") and m["verdict_hi"] and m["do_hi"]
+    assert set(g["reading"]) == set(bhavishya.AREAS)
+    t = g["today"]
+    assert len(t["activities"]) == 10 and all(a["verdict"] in ("good", "ok", "avoid") and a["why_hi"] for a in t["activities"])
+    assert "दिशाशूल" in t["travel"]["text_hi"] and t["health_hi"]
+    assert len(g["week"]) == 10 and len(g["year_advice"]) == 12
+    tr = g["troubles"]
+    assert tr and all(x["end"] >= "2026-12-11" and x["what_hi"] and x["do_hi"] for x in tr)
+    assert any(x["event"] == "kantaka" and x["now"] for x in tr)          # Saturn in Pisces, 4th from a Dhanu Moon
+    assert set(g["goals"]) == {"business", "promotion", "job"} and g["goals"]["business"]["ways_hi"]
+    assert "मृत्यु" in g["lifespan_note_hi"]
+
+
+def test_whatsapp_daily_has_activities():
+    import json
+    from jyotish import notify
+    sub = {"lang": "hi", "tz": "Asia/Kolkata", "lat": 23.18, "lon": 79.99, "birth": json.dumps(B)}
+    msg = notify.compose_personal_alerts(sub, date(2026, 12, 11))
+    assert "आज अच्छा" in msg or "आज टालें" in msg

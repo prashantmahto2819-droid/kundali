@@ -602,7 +602,7 @@ def brief(chart: dict, today: date, tz: str) -> dict:
             "areas": {k: {"band": v["promise"]["band"], "good": [(m["year"], m["month"]) for m in v["good_months"]][:4], "care": [(m["year"], m["month"]) for m in v["care_months"]][:4]} for k, v in areas.items()}}
 
 
-def predict_full(chart: dict, today: date, tz: str, vp: dict | None = None) -> dict:
+def predict_full(chart: dict, today: date, tz: str, vp: dict | None = None, here: tuple | None = None) -> dict:
     base = predict(chart, today, tz)
     if vp:
         try:
@@ -613,6 +613,9 @@ def predict_full(chart: dict, today: date, tz: str, vp: dict | None = None) -> d
     prom = promise(chart)
     areas = by_area(year_raw, base["life"], prom)
     base.update({"promise": prom, "areas": areas, "summary": summary(areas), "health": health(chart, base["life"], base["year"]), "profession": profession(chart)})
+    if here:
+        from . import jeevan
+        base["guide"] = jeevan.guide(chart, today, here[2] or tz, here[0], here[1], base, year_raw)
     return base
 
 

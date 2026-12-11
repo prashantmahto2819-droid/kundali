@@ -1279,7 +1279,13 @@ def bhavishya_from_payload(payload: dict) -> dict:
                 break
     except Exception:
         vp = None
-    out = bhavishya.predict_full(c, today, tz, vp)
+    try:
+        here = (float(payload.get("here_lat", payload["lat"])), float(payload.get("here_lon", payload["lon"])), str(payload.get("here_tz") or tz))
+        if not _tz_ok(here[2]):
+            here = (here[0], here[1], tz)
+    except (TypeError, ValueError):
+        here = (float(payload["lat"]), float(payload["lon"]), tz)
+    out = bhavishya.predict_full(c, today, tz, vp, here)
     out["name"] = payload.get("name") or ""
     return out
 
