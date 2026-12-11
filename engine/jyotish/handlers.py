@@ -1270,6 +1270,55 @@ def bhavishya_from_payload(payload: dict) -> dict:
         raise BadRequest(str(exc)) from exc
     tz = str(payload.get("tz") or "Asia/Kolkata")
     today = _dt.now(ZoneInfo(tz)).date() if not payload.get("on") else _dt.fromisoformat(str(payload["on"])).date()
-    out = bhavishya.predict_full(c, today, tz)
+    vp = None
+    try:                                             # the solar year running today (Tajika varshaphal)
+        from . import varshaphal as _vp
+        for yr in (today.year, today.year - 1):
+            vp = _vp.varshaphal(c, yr, None, None, None, backend())
+            if str(vp["return_local"])[:10] <= today.isoformat():
+                break
+    except Exception:
+        vp = None
+    out = bhavishya.predict_full(c, today, tz, vp)
     out["name"] = payload.get("name") or ""
     return out
+
+
+def bhavishya_family_from_payload(payload: dict) -> dict:
+    """POST /v1/bhavishya/family {people: [{name, date, time, tz, lat, lon}, …≤8]} → a light 12-month view per person, side by side."""
+    from datetime import datetime as _dt
+    from . import bhavishya
+    people = payload.get("people")
+    if not isinstance(people, list) or not 1 <= len(people) <= 8:
+        raise BadRequest("people: 1 to 8 birth records")
+    out = []
+    for p in people:
+        try:
+            c = chart_from_payload({**{k: p[k] for k in ("date", "time", "tz", "lat", "lon") if k in p}, "dasha_level": 3})
+        except (KeyError, ValueError, TypeError) as exc:
+            out.append({"name": str(p.get("name") or "")[:40], "error": str(exc)}); continue
+        tz = str(p.get("tz") or "Asia/Kolkata")
+        today = _dt.now(ZoneInfo(tz)).date() if not payload.get("on") else _dt.fromisoformat(str(payload["on"])).date()
+        out.append({"name": str(p.get("name") or "")[:40], **bhavishya.brief(c, today, tz)})
+    return {"people": out, "titles": {k: {"hi": v[0], "en": v[1], "icon": v[2]} for k, v in bhavishya.AREA_T.items()}}
+
+
+def bhavishya_feedback_from_payload(payload: dict) -> dict:
+    """POST /v1/bhavishya/feedback {key, good, level, ym: "2026-12", correct: true|false} — anonymous 'did it come true?' votes."""
+    from . import bhavishya, access
+    key = str(payload.get("key") or "")
+    if key not in bhavishya.EVENTS:
+        raise BadRequest("unknown event key")
+    ym = str(payload.get("ym") or "")[:7]
+    if len(ym) != 7 or ym[4] != "-":
+        raise BadRequest("ym must be YYYY-MM")
+    if not isinstance(payload.get("correct"), bool):
+        raise BadRequest("correct must be true or false")
+    return bhavishya.feedback_add(access.default_store(), key, bool(payload.get("good")), str(payload.get("level") or "likely")[:10], ym, payload["correct"], bool(payload.get("yogini")))
+
+
+def bhavishya_feedback_stats_from_payload(payload: dict, headers: dict | None = None) -> dict:
+    from . import consult, bhavishya, access
+    if not consult.is_admin(headers or {}):
+        raise BadRequest("admin key required (X-Admin-Key)")
+    return bhavishya.feedback_stats(access.default_store())

@@ -53,3 +53,43 @@ def test_whatsapp_personal_prediction_lines():
     assert "आज आपके लिए" in notify.compose_personal_alerts(sub, date(2026, 12, 10))
     m = notify.compose_month_prediction(sub, date(2026, 12, 1))
     assert m.startswith("🔮 *इस माह आपके लिए*") and "दशा" in m
+
+
+def test_varga_yogini_varsha():
+    r = handlers.bhavishya_from_payload({**B, "on": "2026-12-10"})
+    assert any("नवांश (D9)" in w for w in r["promise"]["marriage"]["why_hi"])
+    assert any("दशमांश (D10)" in w for w in r["promise"]["career"]["why_hi"])
+    v = r["varsha"]
+    assert v["year"] == 2026 and v["from"] <= "2026-12-10" and 1 <= v["muntha_house"] <= 12 and v["text_hi"]
+    evs = [e for g in r["year"] for e in g["events"]] + [e for p in r["life"] for e in p["events"]]
+    yg = [e for e in evs if e.get("yogini")]
+    assert yg and all(any("योगिनी दशा" in w for w in e["why_hi"]) for e in yg)
+    assert r["areas"]["marriage"]["muhurta"] == "marriage" and r["areas"]["health"]["muhurta"] is None
+
+
+def test_family_and_feedback(tmp_path, monkeypatch):
+    f = handlers.bhavishya_family_from_payload({"people": [{**B, "name": "A"}, {"name": "B", "date": "1993-11-02", "time": "06:10", "tz": "Asia/Kolkata", "lat": 28.6, "lon": 77.2}], "on": "2026-12-10"})
+    assert [p["name"] for p in f["people"]] == ["A", "B"] and set(f["people"][0]["areas"]) == set(bhavishya.AREAS)
+    import pytest
+    with pytest.raises(handlers.BadRequest):
+        handlers.bhavishya_family_from_payload({"people": []})
+    from jyotish import access
+    st = access.Store(str(tmp_path / "fb.db"))
+    bhavishya.feedback_add(st, "career", True, "strong", "2026-12", True)
+    bhavishya.feedback_add(st, "career", True, "strong", "2026-12", False)
+    s = bhavishya.feedback_stats(st)
+    assert s["votes"] == 2 and s["pct"] == 50 and s["rows"][0]["event"] == "career"
+    with pytest.raises(handlers.BadRequest):
+        handlers.bhavishya_feedback_from_payload({"key": "nope", "ym": "2026-12", "correct": True})
+    with pytest.raises(handlers.BadRequest):
+        handlers.bhavishya_feedback_stats_from_payload({}, {})
+
+
+def test_regional_prediction_labels():
+    import json
+    from jyotish import notify, bhavishya_regional as br
+    for lg in br.LANGS:
+        assert len(br.TITLES[lg]) == 13 and len(br.GRADE[lg]) == 3 and len(br.LAB[lg]) == 9
+    sub = {"lang": "gu", "tz": "Asia/Kolkata", "lat": 23.18, "lon": 79.99, "birth": json.dumps(B)}
+    assert "આજે તમારા માટે" in notify.compose_daily(sub, date(2026, 12, 11))
+    assert notify.compose_month_prediction(sub, date(2026, 12, 1)).startswith("🔮 *આ મહિને તમારા માટે*")

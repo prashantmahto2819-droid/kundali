@@ -211,8 +211,38 @@ def _events_at(chart: dict, when: datetime, levels: int = 3) -> tuple[list[dict]
     pos = positions_at(when, _B)
     age = _age(chart, when)
     evs = [e for e in (score_event(k, chart, lords, pos, age) for k in EVENTS) if e]
+    yogini_confirm(chart, when, evs)
     evs.sort(key=lambda e: -e["score"])
     return evs, run
+
+
+def yogini_lords(chart: dict, when: datetime) -> list[dict]:
+    """Running Yogini mahadasha and antardasha (name + lord) at a moment."""
+    y = chart.get("yogini_dasha") or {}
+    d = when.date().isoformat() if isinstance(when, datetime) else str(when)
+    for md in y.get("periods") or []:
+        if md["start"] <= d < md["end"]:
+            out = [md]
+            ad = next((a for a in md.get("antardashas") or [] if a["start"] <= d < a["end"]), None)
+            if ad and ad["lord"] != md["lord"]:
+                out.append(ad)
+            return out
+    return []
+
+
+def yogini_confirm(chart: dict, when: datetime, evs: list[dict]) -> None:
+    """Second opinion from Yogini dasha: when its running lords are also connected to the event's houses, the event is
+    'confirmed by both dashas' (+1 to the score)."""
+    ys = yogini_lords(chart, when)
+    if not ys:
+        return
+    for e in evs:
+        hit = [y for y in ys if y["lord"] in PLANETS_HI and {"owns", "in"} & set(connection(y["lord"], EVENTS[e["key"]]["h"], chart))]
+        if hit:
+            y = hit[0]
+            e["yogini"] = True; e["score"] = round(e["score"] + 1, 1)
+            e["why_hi"] = e["why_hi"] + [f"योगिनी दशा ({y['name_hi']} — {PLANETS_HI[y['lord']]}) भी इसी भाव से जुड़ी: दोनों दशाओं से पुष्टि"]
+            e["why_en"] = e["why_en"] + [f"Yogini dasha ({y['name']} — {y['lord']}) is linked to the same house: confirmed by both dashas"]
 
 
 # ------------------------------------------------------------------ views
@@ -289,6 +319,7 @@ def life_view(chart: dict, start: datetime, years: int = 20) -> list[dict]:
             pos = positions_at(mid, _B)
             age = _age(chart, mid)
             evs = [e for e in (score_event(k, chart, [md["lord"], ad["lord"]], pos, age) for k in EVENTS) if e]
+            yogini_confirm(chart, mid, evs)
             evs.sort(key=lambda e: -e["score"])
             out.append({"start": ad["start"][:10], "end": ad["end"][:10], "md": md["lord"], "ad": ad["lord"], "md_hi": PLANETS_HI[md["lord"]], "ad_hi": PLANETS_HI[ad["lord"]],
                         "age_from": round(_age(chart, max(a, start)), 1), "age_to": round(_age(chart, min(b, end)), 1), "events": evs[:4]})
@@ -308,6 +339,7 @@ def predict(chart: dict, today: date, tz: str) -> dict:
 
 
 # ================================================================== organised view: promise, areas, health, profession, summary
+MUHURTA_FOR = {"marriage": "marriage", "home": "property", "career": "business", "money": "business", "education": "education", "travel": "travel", "children": "namakaran"}
 AREAS = {  # area → (houses for the birth promise, event keys for timing, remedy problem key)
     "career": ([10, 6], ["career"], "career"), "money": ([2, 11], ["money", "expense"], "business"), "marriage": ([7], ["marriage"], "marriage_delay"),
     "health": ([1, 6, 8], ["health"], "health"), "home": ([4], ["property"], "property"), "children": ([5], ["children"], "children"),
@@ -378,10 +410,81 @@ def promise(chart: dict) -> dict:
                     sc += 0.5; why_hi.append(f"{PLANETS_HI[x['name']]} का शुभ प्रभाव {h}वें भाव पर"); why_en.append(f"benefic {x['name']} on house {h}")
                 elif x["name"] in MALEFICS and h not in (3, 6, 11) and x["house"] == h:
                     sc -= 0.5; why_hi.append(f"{PLANETS_HI[x['name']]} {h}वें भाव में"); why_en.append(f"{x['name']} in house {h}")
+        if area in ("marriage", "career"):
+            vsc, vhi, ven = varga_check(chart, "D9" if area == "marriage" else "D10", 7 if area == "marriage" else 10, "Venus" if area == "marriage" else "Sun")
+            sc += vsc; why_hi = why_hi[:3] + vhi[:3]; why_en = why_en[:3] + ven[:3]
         band = "strong" if sc >= 2 else "medium" if sc >= 0 else "effort"
         out[area] = {"score": round(sc, 1), "band": band, "band_hi": {"strong": "मज़बूत", "medium": "सामान्य", "effort": "मेहनत से"}[band],
-                     "band_en": {"strong": "strong", "medium": "moderate", "effort": "needs effort"}[band], "why_hi": why_hi[:5], "why_en": why_en[:5]}
+                     "band_en": {"strong": "strong", "medium": "moderate", "effort": "needs effort"}[band], "why_hi": why_hi[:6], "why_en": why_en[:6]}
     return out
+
+
+EXALT = {"Sun": 0, "Moon": 1, "Mars": 9, "Mercury": 5, "Jupiter": 3, "Venus": 11, "Saturn": 6}
+OWN = {"Sun": [4], "Moon": [3], "Mars": [0, 7], "Mercury": [2, 5], "Jupiter": [8, 11], "Venus": [1, 6], "Saturn": [9, 10]}
+
+
+def _dig(planet: str, sign: int) -> str | None:
+    if planet not in EXALT:
+        return None
+    if sign == EXALT[planet]:
+        return "exalted"
+    if sign == (EXALT[planet] + 6) % 12:
+        return "debilitated"
+    return "own" if sign in OWN[planet] else None
+
+
+def varga_check(chart: dict, varga: str, house: int, karaka: str | None) -> tuple[float, list[str], list[str]]:
+    """Confirm a promise in a divisional chart (D9 for marriage, D10 for career): the house's lord there, the
+    lagna lord there, and the karaka's dignity."""
+    v = (chart.get("vargas") or {}).get(varga)
+    if not v:
+        return 0.0, [], []
+    vl, ps = v["lagna_sign"], v["planet_signs"]
+    nm_hi = {"D9": "नवांश (D9)", "D10": "दशमांश (D10)"}[varga]
+    sc, hi, en = 0.0, [], []
+    for role_hi, role_en, h in ((f"{house}वें भाव का स्वामी", f"lord of house {house}", house), ("लग्नेश", "lagna lord", 1)):
+        L = SIGN_LORDS[(vl + h - 1) % 12]; hs = (ps[L] - vl) % 12 + 1
+        dg = _dig(L, ps[L])
+        if hs in (1, 4, 5, 7, 9, 10):
+            sc += 0.5; hi.append(f"{nm_hi} में {role_hi} {PLANETS_HI[L]} केंद्र/त्रिकोण ({hs}) में"); en.append(f"{varga}: {role_en} {L} in a kendra/trikona ({hs})")
+        elif hs in (6, 8, 12):
+            sc -= 0.5; hi.append(f"{nm_hi} में {role_hi} {PLANETS_HI[L]} {hs}वें भाव में"); en.append(f"{varga}: {role_en} {L} in house {hs}")
+        if dg in ("exalted", "own"):
+            sc += 0.5; hi.append(f"{nm_hi} में {PLANETS_HI[L]} {'उच्च' if dg == 'exalted' else 'स्वराशि'}"); en.append(f"{varga}: {L} {dg}")
+        elif dg == "debilitated":
+            sc -= 0.5; hi.append(f"{nm_hi} में {PLANETS_HI[L]} नीच"); en.append(f"{varga}: {L} debilitated")
+    if karaka:
+        dg = _dig(karaka, ps[karaka]); natal = next(x for x in chart["planets"] if x["name"] == karaka)["sign"]
+        if dg in ("exalted", "own"):
+            sc += 0.5; hi.append(f"{nm_hi} में कारक {PLANETS_HI[karaka]} बलवान"); en.append(f"{varga}: karaka {karaka} strong ({dg})")
+        elif dg == "debilitated":
+            sc -= 0.5; hi.append(f"{nm_hi} में कारक {PLANETS_HI[karaka]} नीच"); en.append(f"{varga}: karaka {karaka} debilitated")
+        if ps[karaka] == natal:
+            sc += 0.5; hi.append(f"{PLANETS_HI[karaka]} वर्गोत्तम (जन्म-कुंडली और {nm_hi} में एक ही राशि)"); en.append(f"{karaka} vargottama")
+    return sc, hi, en
+
+
+MUNTHA_GOOD = {9, 10, 11, 1, 2, 3, 5}
+
+
+def varsha(vp: dict) -> dict:
+    """The solar year (Tajika varshaphal) as a headline: muntha house, varshesha, and the strongest office-bearer."""
+    m = vp["muntha"]; t = vp.get("tajika") or {}
+    good = m["house"] in MUNTHA_GOOD
+    vs = t.get("varshesha"); bala = ((t.get("panchavargiya") or {}).get(vs) or {}).get("grade") if vs else None
+    MH = {1: ("स्वास्थ्य, आत्मविश्वास और नई शुरुआत", "health, confidence and new starts"), 2: ("धन और परिवार", "money and family"),
+          3: ("साहस, भाई-बहन और छोटी यात्राएँ", "courage, siblings and short trips"), 4: ("घर, माता और सुख-सुविधा", "home, mother and comforts"),
+          5: ("संतान, पढ़ाई और बुद्धि", "children, studies and judgement"), 6: ("रोग, ऋण और विवाद", "illness, debt and disputes"),
+          7: ("जीवनसाथी और साझेदारी", "spouse and partnerships"), 8: ("अचानक बदलाव और रुकावटें", "sudden changes and obstacles"),
+          9: ("भाग्य, धर्म और लंबी यात्रा", "luck, dharma and long travel"), 10: ("काम, पद और प्रतिष्ठा", "work, status and reputation"),
+          11: ("आय और इच्छा-पूर्ति", "income and wishes fulfilled"), 12: ("ख़र्च, विदेश और एकांत", "expenses, abroad and retreat")}
+    txt = MH[m["house"]]
+    return {"year": vp["year"], "age": vp.get("age"), "from": str(vp["return_local"])[:10], "lagna_hi": vp["lagna"]["sign_name_hi"], "lagna_en": vp["lagna"]["sign_name"],
+            "muntha_house": m["house"], "muntha_good": good, "varshesha": vs, "varshesha_hi": t.get("varshesha_hi"), "varshesha_bala": bala,
+            "text_hi": f"मुंथा {m['house']}वें भाव में — इस वर्ष {txt[0]} के विषय आगे रहेंगे" + ("; वर्ष सामान्यतः अनुकूल।" if good else "; इन विषयों में धैर्य रखें।")
+                       + (f" वर्षेश {t.get('varshesha_hi')}" + (" बलवान — वर्ष को सहारा।" if bala in ("strong", "very strong") else " सामान्य बल का।" if bala == "medium" else " कमज़ोर — मेहनत ज़्यादा।") if vs else ""),
+            "text_en": f"Muntha in house {m['house']} — {txt[1]} come forward this year" + ("; broadly a supportive year." if good else "; be patient in these matters.")
+                       + (f" Year lord {vs}" + (" is strong — the year is supported." if bala in ("strong", "very strong") else " has average strength." if bala == "medium" else " is weak — more effort needed.") if vs else "")}
 
 
 def health(chart: dict, life: list[dict], year: list[dict]) -> dict:
@@ -469,7 +572,7 @@ def by_area(year_raw: list[dict], life: list[dict], prom: dict) -> dict:
                    for p in life for e in p["events"] if e["key"] in keys]
         now = next((e for e in (year_raw[0]["events"] if year_raw else []) if e["key"] in keys), None)
         out[area] = {"title_hi": AREA_T[area][0], "title_en": AREA_T[area][1], "icon": AREA_T[area][2], "promise": prom[area], "now": now,
-                     "good_months": months_good, "care_months": months_care, "periods": periods, "upay": upay_key}
+                     "good_months": months_good, "care_months": months_care, "periods": periods, "upay": upay_key, "muhurta": MUHURTA_FOR.get(area)}
     return out
 
 
@@ -490,10 +593,48 @@ def summary(areas: dict) -> list[dict]:
     return items[:8]
 
 
-def predict_full(chart: dict, today: date, tz: str) -> dict:
+def brief(chart: dict, today: date, tz: str) -> dict:
+    """Light version for comparing family members: today, this month's top events, 12-month summary per area."""
+    year_raw = year_view(chart, today, tz)
+    prom = promise(chart)
+    areas = by_area(year_raw, [], prom)
+    return {"today": day_view(chart, today, tz), "month": year_raw[0]["events"][:3], "summary": summary(areas)[:5],
+            "areas": {k: {"band": v["promise"]["band"], "good": [(m["year"], m["month"]) for m in v["good_months"]][:4], "care": [(m["year"], m["month"]) for m in v["care_months"]][:4]} for k, v in areas.items()}}
+
+
+def predict_full(chart: dict, today: date, tz: str, vp: dict | None = None) -> dict:
     base = predict(chart, today, tz)
+    if vp:
+        try:
+            base["varsha"] = varsha(vp)
+        except (KeyError, TypeError):
+            pass
     year_raw = year_view(chart, today, tz)
     prom = promise(chart)
     areas = by_area(year_raw, base["life"], prom)
     base.update({"promise": prom, "areas": areas, "summary": summary(areas), "health": health(chart, base["life"], base["year"]), "profession": profession(chart)})
     return base
+
+
+# ================================================================== "did it come true?" feedback (to calibrate the rules)
+_FB_SQL = """CREATE TABLE IF NOT EXISTS bhavishya_feedback(id INTEGER PRIMARY KEY AUTOINCREMENT, at TEXT NOT NULL, event TEXT NOT NULL,
+good INTEGER NOT NULL, level TEXT NOT NULL, ym TEXT NOT NULL, correct INTEGER NOT NULL, yogini INTEGER NOT NULL DEFAULT 0)"""
+
+
+def feedback_add(store, key: str, good: bool, level: str, ym: str, correct: bool, yogini: bool = False) -> dict:
+    db = store._db
+    db.execute(_FB_SQL)
+    db.execute("INSERT INTO bhavishya_feedback(at, event, good, level, ym, correct, yogini) VALUES(?,?,?,?,?,?,?)",
+               (datetime.now(timezone.utc).isoformat(timespec="seconds"), key, int(good), level if level in ("strong", "likely") else "likely", ym, int(correct), int(yogini)))
+    db.commit()
+    return {"ok": True}
+
+
+def feedback_stats(store) -> dict:
+    db = store._db
+    db.execute(_FB_SQL)
+    rows = db.execute("SELECT event, level, yogini, COUNT(*), SUM(correct) FROM bhavishya_feedback GROUP BY event, level, yogini ORDER BY event").fetchall()
+    out = [{"event": e, "title_hi": TITLE[e][0] if e in TITLE else e, "level": lv, "yogini": bool(y), "votes": n, "correct": c or 0, "pct": round(100 * (c or 0) / n) if n else 0}
+           for e, lv, y, n, c in rows]
+    tot = sum(r["votes"] for r in out); ok = sum(r["correct"] for r in out)
+    return {"rows": out, "votes": tot, "pct": round(100 * ok / tot) if tot else 0}

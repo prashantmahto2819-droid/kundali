@@ -29,7 +29,7 @@
 <main>
 <nav class="tabs" id="tabs">
   <button type="button" data-t="t-home">सार</button><button type="button" class="ghost" data-t="t-subs">WhatsApp सब्सक्राइबर</button><button type="button" class="ghost" data-t="t-log">संदेश लॉग</button>
-  <button type="button" class="ghost" data-t="t-consult">परामर्श व ज्योतिषी</button><button type="button" class="ghost" data-t="t-wallet">वॉलेट</button><button type="button" class="ghost" data-t="t-shop">🛍️ दुकान</button><button type="button" class="ghost" data-t="t-ai">AI</button><button type="button" class="ghost" data-t="t-over">त्योहार सुधार</button>
+  <button type="button" class="ghost" data-t="t-consult">परामर्श व ज्योतिषी</button><button type="button" class="ghost" data-t="t-wallet">वॉलेट</button><button type="button" class="ghost" data-t="t-shop">🛍️ दुकान</button><button type="button" class="ghost" data-t="t-fb">🔮 भविष्यफल राय</button><button type="button" class="ghost" data-t="t-ai">AI</button><button type="button" class="ghost" data-t="t-over">त्योहार सुधार</button>
 </nav>
 <div id="err" class="err"></div>
 
@@ -84,6 +84,7 @@
 <div class="card"><b>समीक्षाएँ</b> <span class="muted">(केवल डिलीवर हुए ऑर्डर वाले ग्राहक लिख सकते हैं)</span><div class="wrap"><table id="revs"></table></div></div>
 <div class="card"><b>ऑर्डर</b> <select id="o_filter" style="width:auto"><option value="">सभी</option></select><div class="wrap"><table id="orders"></table></div></div>
 </section>
+<section class="tab" id="t-fb"><div class="card"><b>"क्या यह सही निकला?" — उपयोगकर्ताओं की राय</b> <span class="muted" id="fbtot"></span><div class="muted" style="font-size:.85rem">हर घटना-प्रकार के लिए कितने लोगों ने हाँ/नहीं कहा। जिस नियम का प्रतिशत कम हो, उसे कड़ा करने का संकेत।</div><div class="wrap"><table id="fbtab"></table></div></div></section>
 <section class="tab" id="t-ai"><div class="card"><b>AI प्रदाता</b><div id="aiprov" class="muted"></div></div><div class="card"><b>आज/हाल का उपयोग</b><div class="wrap"><table id="aiuse"></table></div></div>
   <div class="card"><b>ग्रंथ-पाठ से नियम निकालिए (ड्राफ़्ट)</b><label>स्रोत<input id="x_src" placeholder="जैसे: BPHS अध्याय 24"></label><label>पाठ<textarea id="x_text" rows="6"></textarea></label><div style="margin-top:8px"><button type="button" id="x_go">निकालिए और data/rules/drafts में सेव कीजिए</button></div><pre id="x_out" style="white-space:pre-wrap;font-size:.85rem"></pre></div></section>
 
@@ -182,6 +183,9 @@ $('p_img').onchange = async () => { const f = $('p_img').files[0]; if (!f) retur
   try { const d = await post('/v1/shop/admin', {action: 'upload_image', id: $('p_id').value, data}); $('p_out').innerHTML = '<span class="ok">फ़ोटो जुड़ी ✓</span>'; await loadShop(); fillForm(SHOP.products.find(p => p.id === $('p_id').value)); } catch (err) { $('p_out').innerHTML = `<span class="bad">${esc(err.message)}</span>`; } $('p_img').value = ''; };
 $('p_imgs').onclick = async e => { const b = e.target.closest('[data-rmimg]'); if (!b) return; try { await post('/v1/shop/admin', {action: 'remove_image', id: $('p_id').value, url: b.dataset.rmimg}); await loadShop(); fillForm(SHOP.products.find(p => p.id === $('p_id').value)); } catch (err) { alert(err.message); } };
 document.querySelector('#tabs [data-t="t-shop"]').addEventListener('click', loadShop);
+document.querySelector('#tabs [data-t="t-fb"]').addEventListener('click', async () => {
+  try { const d = await post('/v1/bhavishya/feedback/stats', {}); $('fbtot').textContent = `कुल ${d.votes} राय · ${d.pct}% सही`;
+    $('fbtab').innerHTML = `<tr><th>घटना</th><th>स्तर</th><th>योगिनी पुष्टि</th><th>राय</th><th>सही</th><th>%</th></tr>` + d.rows.map(r => `<tr><td>${esc(r.title_hi)}</td><td>${r.level === 'strong' ? 'प्रबल' : 'संभावना'}</td><td>${r.yogini ? '✔' : ''}</td><td>${r.votes}</td><td>${r.correct}</td><td><b>${r.pct}%</b></td></tr>`).join(''); } catch (e) { $('err').textContent = e.message; } });
 $('load').onclick = load; if ($('key').value) load();
 </script>
 </body>

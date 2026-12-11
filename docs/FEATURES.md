@@ -181,3 +181,12 @@ Tarot (78 cards, 3 spreads), numerology (moolank, bhagyank, name numbers, Lo Shu
   - **Health**: vitality from lagna/lagna lord/SAV, body areas from the 6th/8th signs (Kalapurusha) and afflicted planets with an everyday habit each, care months and the clearest long care/recovery periods, a firm "not a diagnosis — see a doctor" note. No illness or death predictions.
   - **WhatsApp**: subscribers with birth details get "🔮 आज आपके लिए" in the daily message and "🔮 इस माह आपके लिए" (dasha + top 3 events) in the monthly digest.
   - Fixed: sankranti in the monthly digest is now named by the sign the Sun enters (was the previous sign when ingress was after sunrise).
+
+- **Deeper checks (2026-12-11)**:
+  - Marriage promise is cross-checked in the **navamsa (D9)** and career in the **dashamsa (D10)**: the house lord and lagna lord in a kendra/trikona or 6/8/12, their dignity, the karaka's dignity (Venus / Sun) and vargottama.
+  - **Yogini dasha** second opinion: when the running Yogini MD/AD lord owns or sits in the event's house, the event gets "✔✔ दोनों दशाएँ" and +1 score.
+  - **Varshaphal** headline for the running solar year (muntha house, varshesha and its Tajika strength) at the top of the summary.
+  - **Muhurta from a good month**: favourable month chips in marriage, home, career, money, education, travel and children open the muhurta finder for that month and activity.
+  - **Family comparison** on the dashboard (`POST /v1/bhavishya/family`, up to 8 people): today, this month and favourable/care months per area, side by side.
+  - **"क्या यह सही निकला?"** 👍/👎 on this month's events (`POST /v1/bhavishya/feedback`, anonymous: event, flavour, level, month), with per-rule accuracy in the admin panel's "🔮 भविष्यफल राय" tab (`/v1/bhavishya/feedback/stats`, admin key).
+  - **Regional languages** (te, kn, mr, gu, bn, ta, ml): the daily WhatsApp gets "for you today: good/mixed/care day", the monthly digest the month's events with favourable/care, and the regional patrika page a "life areas in your chart" table (`bhavishya_regional.py`, draft wording). The web app itself is Hindi/English only.

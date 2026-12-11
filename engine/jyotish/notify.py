@@ -236,6 +236,14 @@ def compose_daily_regional(sub: dict, d: date, day: dict) -> str:
     ev = [x for x in day["events"] if x["kind"] in ("grahan", "festival", "ekadashi", "purnima", "amavasya", "pradosh", "national", "regional")]
     if ev:
         L.append("🪔 " + ", ".join(x["name_hi"] for x in ev))
+    if sub.get("birth"):
+        try:
+            from .handlers import chart_from_payload
+            from . import bhavishya, bhavishya_regional as br
+            birth = json.loads(sub["birth"]) if isinstance(sub["birth"], str) else sub["birth"]
+            L.append(br.day_line(bhavishya.day_view(chart_from_payload({**birth, "dasha_level": 3}), d, sub["tz"]), sub["lang"]))
+        except Exception:
+            pass
     L.append("")
     L.append("_STOP_")
     return "\n".join(L)
@@ -491,6 +499,9 @@ def compose_month_prediction(sub: dict, d: date) -> str:
     birth = json.loads(sub["birth"]) if isinstance(sub["birth"], str) else sub["birth"]
     ch = chart_from_payload({**birth, "dasha_level": 3})
     m = bhavishya.month_view(ch, d, sub["tz"])
+    if sub.get("lang") in ("te", "kn", "mr", "gu", "bn", "ta", "ml"):
+        from . import bhavishya_regional as br
+        return br.month_block(m, sub["lang"])
     L = [("🔮 *इस माह आपके लिए*" if hi else "🔮 *Your month ahead*") + " (" + ("दशा " if hi else "dasha ") + " › ".join(x["lord_hi"] if hi else x["lord"] for x in m["dasha"]) + ")"]
     for e in m["events"][:3]:
         L.append(("✅ " if e["good"] else "⚠️ ") + (e["title_hi"] if hi else e["title_en"]) + ": " + (e["text_hi"] if hi else e["text_en"]))

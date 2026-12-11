@@ -214,7 +214,7 @@ class Handler(BaseHTTPRequestHandler):
                   "/v1/notify/status": handlers.notify_status_from_payload,
                   "/v1/notify/preview": handlers.notify_preview_from_payload,
                   "/v1/push/subscribe": handlers.push_subscribe_from_payload,
-                  "/v1/upay": handlers.upay_from_payload, "/v1/bhavishya": handlers.bhavishya_from_payload, "/v1/ratna": handlers.ratna_from_payload,
+                  "/v1/upay": handlers.upay_from_payload, "/v1/bhavishya": handlers.bhavishya_from_payload, "/v1/bhavishya/family": handlers.bhavishya_family_from_payload, "/v1/bhavishya/feedback": handlers.bhavishya_feedback_from_payload, "/v1/ratna": handlers.ratna_from_payload,
                   "/v1/shop/order": handlers.shop_order_from_payload, "/v1/shop/review": handlers.shop_review_from_payload, "/v1/shop/invoice": handlers.shop_invoice_from_payload, "/v1/shop/status": handlers.shop_status_from_payload,
                   "/v1/push/unsubscribe": handlers.push_unsubscribe_from_payload,
                   "/v1/push/test": handlers.push_test_from_payload,
@@ -230,7 +230,7 @@ class Handler(BaseHTTPRequestHandler):
                   "/v1/consult/mine": handlers.consult_mine_from_payload,
                   "/v1/wallet": handlers.wallet_from_payload}
         header_routes = {"/v1/consult/get": handlers.consult_get_from_payload, "/v1/consult/message": handlers.consult_message_from_payload,
-                         "/v1/consult/close": handlers.consult_close_from_payload, "/v1/consult/admin": handlers.consult_admin_from_payload, "/v1/shop/admin": handlers.shop_admin_from_payload,
+                         "/v1/consult/close": handlers.consult_close_from_payload, "/v1/consult/admin": handlers.consult_admin_from_payload, "/v1/shop/admin": handlers.shop_admin_from_payload, "/v1/bhavishya/feedback/stats": handlers.bhavishya_feedback_stats_from_payload,
                          "/v1/consult/draft": handlers.consult_draft_from_payload, "/v1/ai/extract_rules": handlers.ai_extract_rules_from_payload}
         if self.path in header_routes:
             try:

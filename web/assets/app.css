@@ -320,3 +320,8 @@ input[type=color]{height:38px;padding:3px;width:64px;cursor:pointer}
 .bper { list-style:none; padding:0 !important; } .bper li { padding:6px 0 6px 10px; border-left:3px solid #2e9d5b; margin:6px 0; } .bper li.c { border-left-color:#e0a03d; }
 .bnote { font-size:.84rem; padding:10px 12px; border-radius:12px; border:1px solid #e0533d; background:color-mix(in srgb,#e0533d 6%,var(--card)); margin-top:12px; }
 .bareas { margin-top:0; }
+.lv.yg { background:color-mix(in srgb,#2e9d5b 16%,transparent); color:#22804a; }
+.bfb { display:flex; flex-wrap:wrap; gap:6px; align-items:center; margin-top:6px; } .bfb .sm { padding:2px 10px; }
+.bmon button { font:inherit; font-size:.8rem; padding:3px 10px; border-radius:99px; border:1px solid transparent; cursor:pointer; color:inherit; } .bmon button.g { background:color-mix(in srgb,#2e9d5b 13%,transparent); } .bmon button.s { font-weight:700; border-color:#2e9d5b; }
+.ftoday { display:grid; grid-template-columns:repeat(auto-fill,minmax(150px,1fr)); gap:8px; margin:8px 0; }
+.ftable { overflow-x:auto; } .ftable table { border-collapse:collapse; font-size:.82rem; min-width:100%; } .ftable th, .ftable td { border-bottom:1px solid var(--line); padding:6px 8px; text-align:left; vertical-align:top; white-space:nowrap; } .ftable tbody th { font-weight:600; }

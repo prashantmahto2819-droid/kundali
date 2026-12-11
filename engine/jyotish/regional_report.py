@@ -93,9 +93,20 @@ def page(chart: dict, lang: str, place: str = "") -> str:
 <h3 style="color:#8a3b12;margin:14px 0 4px">{e(L[13])}</h3><table class="kv" style="border-collapse:collapse">{kv(pan)}</table>
 <h3 style="color:#8a3b12;margin:14px 0 4px">{e(L[8])}</h3>
 <table style="border-collapse:collapse;width:100%"><tr><th>{e(L[9])}</th><th>{e(L[10])}</th><th>{e(L[11])}</th><th>{e(L[7])}</th><th>{e(L[12])}</th></tr>{rows}</table>
-<h3 style="color:#8a3b12;margin:14px 0 4px">{e(L[14])}</h3><p>{dasha}</p>
+<h3 style="color:#8a3b12;margin:14px 0 4px">{e(L[14])}</h3><p>{dasha}</p>{_areas(chart, lang)}
 <p style="color:#7a6a5c;font-size:.85em">{e(L[20])}</p>
 <style>.regional th,.regional td{{border:1px solid #ecdccb;padding:4px 8px;text-align:left}}.regional .kv th{{color:#7a6a5c;font-weight:600}}</style></section>"""
+
+
+def _areas(chart: dict, lang: str) -> str:
+    """Life areas promised in the birth chart (from the prediction engine), as a small two-column table."""
+    try:
+        from . import bhavishya, bhavishya_regional as br
+        rows = br.promise_rows(bhavishya.promise(chart), lang)
+    except Exception:
+        return ""
+    return (f'<h3 style="color:#8a3b12;margin:14px 0 4px">🔮 {e(br.LAB[lang][5])}</h3><table style="border-collapse:collapse">'
+            + "".join(f"<tr><th>{e(k)}</th><td>{e(v)}</td></tr>" for k, v in rows) + "</table>")
 
 
 KOOTA_L = {

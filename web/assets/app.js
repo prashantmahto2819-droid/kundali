@@ -1114,6 +1114,7 @@ $('yago').onclick = async () => {
 
   // ---- "नया क्या है" (what's new): red dot until the newest item has been seen ----
   const NEWS = [
+    {id: '2026-12-11a', em: '👪', t: 'परिवार का भविष्यफल, वर्षफल, मुहूर्त', d: 'नवांश-दशमांश से विवाह/करियर की जाँच, योगिनी दशा से पुष्टि, इस वर्ष का वर्षफल, अनुकूल महीने पर टैप करते ही शुभ मुहूर्त, पूरे परिवार की तुलना, और "क्या यह सही निकला?"।', go: 't-dash'},
     {id: '2026-12-10b', em: '🩺', t: 'भविष्यफल अब व्यवस्थित + स्वास्थ्य', d: 'सारांश, विषय अनुसार (करियर, धन, विवाह, घर, संतान…), कुंडली में क्या लिखा है, अनुकूल महीने, स्वास्थ्य संकेत और प्रिंट/PDF। WhatsApp पर रोज़ और हर माह आपका निजी फल।', go: 't-dash'},
     {id: '2026-12-10a', em: '🔮', t: 'भविष्यफल — आगे क्या होगा', d: 'आज, सप्ताह, माह, 12 महीने और अगले 20 वर्ष: नौकरी, धन, विवाह, घर, यात्रा, सेहत के संभावित घटनाक्रम, कारण सहित।', go: 't-dash'},
     {id: '2026-11-21h', em: '📦', t: 'मेरे ऑर्डर और परिवार मिलान', d: 'शॉप में अपने सारे ऑर्डर की स्थिति; डैशबोर्ड में परिवार के दो लोगों का एक-क्लिक मिलान; WhatsApp पर उपाय और रत्न।', go: 't-shop'},
@@ -1531,6 +1532,7 @@ $('yago').onclick = async () => {
       $('dash_wa').onclick = () => { loadInto(); window.showTab('t-kundali'); $('f').requestSubmit(); setTimeout(() => $('wacard')?.scrollIntoView({behavior: 'smooth'}), 1200); };
       $('dash_card').onclick = async () => { try { const rr = await apiFetch('/v1/chart/card.png', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({...body, lang: en ? 'en' : 'hi', chart_style: window.chartStyle})}); const blob = await rr.blob(); const file = new File([blob], 'kundali.png', {type: 'image/png'}); if (navigator.canShare && navigator.canShare({files: [file]})) await navigator.share({files: [file]}); else { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'kundali.png'; a.click(); } } catch (e) {} };
       if ($('dbhav')) window.loadBhavishya && window.loadBhavishya($('dbhav'), {name: p.name, date: p.date, time: p.time, tz: p.tz, lat: p.lat, lon: p.lon});
+      if (profiles().length > 1 && window.familyBhav) { $('dash_view').insertAdjacentHTML('beforeend', `<div class="card"><b>👪 <span>परिवार — अगले 12 महीने</span></b> <button type="button" class="ghost sm" id="fam_go">${en ? 'Compare everyone' : 'सबका एक साथ देखें'}</button><div id="fam_out"></div></div>`); $('fam_go').onclick = () => window.familyBhav(profiles(), $('fam_out')); }
       if ($('fm_go')) $('fm_go').onclick = async () => {
         const q = profiles().find(x => x.id === $('fm_other').value); if (!q) return;
         const P = x => ({name: x.name || null, date: x.date, time: x.time, tz: x.tz, lat: +x.lat, lon: +x.lon});
@@ -2174,6 +2176,13 @@ async function openReport(path, body) {
     } catch (e) { $('up_out').innerHTML = `<div class="card">⚠️ ${esc(e.message)}</div>`; }
   }
   $('up_probs').addEventListener('click', e => { const c = e.target.closest('[data-p]'); if (c) showPlan(c.dataset.p); });
+  window.openMuhurta = (act, y, m) => {
+    window.showTab('t-muhurta');
+    const now = new Date(), first = new Date(y, m - 1, 1), start = first < now ? now : first, last = new Date(y, m, 0);
+    const iso = x => `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, '0')}-${String(x.getDate()).padStart(2, '0')}`;
+    if ($('mu_act')) $('mu_act').value = act; if ($('mu_start')) $('mu_start').value = iso(start); if ($('mu_days')) $('mu_days').value = Math.max(1, Math.round((last - start) / 864e5) + 1);
+    setTimeout(() => { $('muf') && $('muf').requestSubmit(); window.scrollTo({top: 0}); }, 60);
+  };
   window.openUpay = key => { window.showTab('t-upay'); setTimeout(() => { showPlan(key); window.scrollTo({top: 0}); }, 60); };
   $('up_moon').onchange = () => { const on = document.querySelector('#up_probs .chip.on'); if (on) showPlan(on.dataset.p); };
   document.addEventListener('click', e => {
@@ -2312,8 +2321,11 @@ async function openReport(path, body) {
   const mon = (y, m) => (EN() ? MON_EN : MON_HI)[m - 1] + ' ' + y;
   const span = g => (g.from[0] === g.to[0] && g.from[1] === g.to[1]) ? mon(...g.from) : `${mon(...g.from)} – ${mon(...g.to)}`;
   const ym = s => mon(+s.slice(0, 4), +s.slice(5, 7)), rng = p => `${ym(p.start)} – ${ym(p.end)}`;
-  const ev = e => { const en = EN(); return `<div class="bev ${e.good ? 'g' : 'c'}"><span class="i">${e.icon}</span><div><b>${esc(en ? e.title_en : e.title_hi)}</b> <span class="lv ${e.level}">${esc(en ? e.level_en : e.level_hi)}</span><br>${esc(en ? e.text_en : e.text_hi)}
-    <details><summary>${en ? 'why' : 'क्यों'}</summary><ul>${(en ? e.why_en : e.why_hi).map(w => `<li>${esc(w)}</li>`).join('')}</ul></details></div></div>`; };
+  const fbKey = (e, ym) => `kundali_fb_${e.key}_${e.good ? 1 : 0}_${ym}`;
+  const fbBox = (e, ym) => { const en = EN(); let v = null; try { v = localStorage.getItem(fbKey(e, ym)); } catch (x) {}
+    return `<div class="bfb" data-fb="${esc(JSON.stringify({key: e.key, good: e.good, level: e.level, yogini: !!e.yogini, ym}))}">${v ? `<span class="muted small">${en ? 'Thanks for the feedback' : 'आपकी राय दर्ज हुई, धन्यवाद'} ${v === '1' ? '👍' : '👎'}</span>` : `<span class="muted small">${en ? 'Did this come true?' : 'क्या यह सही निकला?'}</span> <button type="button" class="ghost sm" data-fbv="1">👍 ${en ? 'Yes' : 'हाँ'}</button><button type="button" class="ghost sm" data-fbv="0">👎 ${en ? 'No' : 'नहीं'}</button>`}</div>`; };
+  const ev = (e, ym) => { const en = EN(); return `<div class="bev ${e.good ? 'g' : 'c'}"><span class="i">${e.icon}</span><div><b>${esc(en ? e.title_en : e.title_hi)}</b> <span class="lv ${e.level}">${esc(en ? e.level_en : e.level_hi)}</span>${e.yogini ? ` <span class="lv yg" title="${en ? 'Vimshottari and Yogini dasha agree' : 'विंशोत्तरी और योगिनी दशा दोनों से'}">✔✔ ${en ? 'both dashas' : 'दोनों दशाएँ'}</span>` : ''}<br>${esc(en ? e.text_en : e.text_hi)}
+    <details><summary>${en ? 'why' : 'क्यों'}</summary><ul>${(en ? e.why_en : e.why_hi).map(w => `<li>${esc(w)}</li>`).join('')}</ul></details>${typeof ym === 'string' ? fbBox(e, ym) : ''}</div></div>`; };
   // only what CHANGES gets a full card; events that simply continue from the previous span become small chips
   function timeline(spans) {
     const en = EN(); let prev = new Set();
@@ -2338,7 +2350,7 @@ async function openReport(path, body) {
       ${a === 'career' && d.profession ? `<div class="bsub"><b>${en ? 'Suitable fields' : 'अनुकूल कार्य-क्षेत्र'}</b> <span class="muted small">(${en ? '10th lord' : 'दशमेश'} ${esc(en ? d.profession.lord : d.profession.lord_hi)})</span>
         <ul>${d.profession.fields.map(f => `<li><b>${esc(en ? f.planet : f.planet_hi)}:</b> ${esc(en ? f.en : f.hi)}</li>`).join('')}</ul><p class="muted small">${esc(en ? d.profession.note_en : d.profession.note_hi)}</p></div>` : ''}
       <div class="bsub"><b>${en ? 'Right now' : 'अभी'}</b>: ${A.now ? `<span class="${A.now.good ? 'gt' : 'ct'}">${esc(en ? A.now.text_en : A.now.text_hi)}</span>` : `<span class="muted">${en ? 'no special signal this month' : 'इस माह कोई विशेष संकेत नहीं'}</span>`}</div>
-      <div class="bsub"><b>${en ? 'Next 12 months — favourable' : 'अगले 12 महीने — अनुकूल समय'}</b>${monChips(A.good_months, 'g') || `<p class="muted small">${en ? 'No strong window this year' : 'इस वर्ष कोई प्रबल समय नहीं'}</p>`}${goodTxt ? `<p class="small">${esc(en ? goodTxt.text_en : goodTxt.text_hi)}</p>` : ''}
+      <div class="bsub"><b>${en ? 'Next 12 months — favourable' : 'अगले 12 महीने — अनुकूल समय'}</b>${A.good_months.length && A.muhurta ? `<div class="bmon">${[...new Set(A.good_months.map(m => m.year + '-' + m.month))].map(k => { const [y, m] = k.split('-').map(Number); const lv = A.good_months.find(x => x.year === y && x.month === m).level; return `<button type="button" class="g${lv === 'strong' ? ' s' : ''}" data-bmu="${A.muhurta}|${y}|${m}" title="${en ? 'find a muhurta in this month' : 'इस माह का शुभ मुहूर्त देखें'}">${mon(y, m)} 📅</button>`; }).join('')}</div><p class="muted small">${en ? 'Tap a month to find auspicious dates in it.' : 'किसी महीने पर टैप करें — उसमें शुभ मुहूर्त की तारीखें मिलेंगी।'}</p>` : ''}${A.muhurta && A.good_months.length ? '' : (monChips(A.good_months, 'g') || `<p class="muted small">${en ? 'No strong window this year' : 'इस वर्ष कोई प्रबल समय नहीं'}</p>`)}${goodTxt ? `<p class="small">${esc(en ? goodTxt.text_en : goodTxt.text_hi)}</p>` : ''}
         ${A.care_months.length ? `<b>${en ? 'Take care' : 'सावधानी'}</b>${monChips(A.care_months, 'c')}<p class="small">${esc(en ? careTxt.text_en : careTxt.text_hi)}</p>` : ''}</div>
       <div class="bsub"><b>${en ? 'Next 20 years' : 'आगे 20 वर्ष'}</b>${per.length ? `<ul class="bper">${per.map(p => `<li class="${p.good ? 'g' : 'c'}"><b>${rng(p)}</b> <span class="muted small">(${en ? 'age' : 'आयु'} ${Math.floor(p.age_from)}–${Math.ceil(p.age_to)}, ${esc(en ? p.md + ' › ' + p.ad : p.md_hi + ' › ' + p.ad_hi)})</span> ${p.level === 'strong' ? `<span class="lv strong">${en ? 'strong' : 'प्रबल'}</span>` : ''}<br>${esc(en ? p.text_en : p.text_hi)}</li>`).join('')}</ul>` : `<p class="muted small">${en ? 'No marked period' : 'कोई विशेष अवधि नहीं'}</p>`}</div>
       ${A.upay ? `<button type="button" class="ghost sm" data-bupay="${A.upay}">🪔 ${en ? 'Remedies for this' : 'इसके उपाय देखें'}</button>` : ''}</div>`;
@@ -2364,6 +2376,7 @@ async function openReport(path, body) {
     const sum = (d.summary || []);
     box.innerHTML = `<div class="btabs">${tabs.map((t, i) => `<button type="button" class="chip ${i ? '' : 'on'}" data-bt="${t[0]}">${t[1]}</button>`).join('')}<button type="button" class="chip" data-bprint>🖨️ ${en ? 'Print' : 'प्रिंट/PDF'}</button></div>
       <div class="bpane on" id="${box.id}-b-sum"><div class="bday ${T.grade}"><b>${en ? 'Today' : 'आज'}: ${esc(en ? T.text_en : T.text_hi)}</b><span>${en ? 'Good for' : 'इसके लिए अच्छा'}: ${esc(en ? T.for_en : T.for_hi)}</span></div>
+        ${d.varsha ? `<div class="bpro ${d.varsha.muntha_good ? 'g' : 'm'}"><span class="i">🎂</span><div><b>${en ? 'Your year (varshaphal)' : 'आपका वर्ष (वर्षफल)'}</b> <span class="muted small">${esc(d.varsha.from)} ${en ? 'onwards' : 'से'} · ${en ? 'year lagna' : 'वर्ष-लग्न'} ${esc(en ? d.varsha.lagna_en : d.varsha.lagna_hi)}</span><br><span class="small">${esc(en ? d.varsha.text_en : d.varsha.text_hi)}</span></div></div>` : ''}
         <h4>${en ? 'Highlights of the next 12 months' : 'अगले 12 महीनों की मुख्य बातें'}</h4>
         ${sum.length ? `<ul class="bhl">${sum.map(x => `<li class="${x.good ? 'g' : 'c'}"><span class="i">${x.icon}</span><div><b>${esc(en ? x.title_en : x.title_hi)}</b> · <b>${mon(x.year, x.month)}</b>${x.good ? '' : ` <span class="kf bad">${en ? 'care' : 'सावधानी'}</span>`}<br><span class="small">${esc(en ? x.text_en : x.text_hi)}</span></div></li>`).join('')}</ul>` : `<p class="muted">${en ? 'A steady year without sharp turns.' : 'स्थिर वर्ष — कोई बड़ा मोड़ नहीं।'}</p>`}
         <h4>${en ? 'Life areas in your birth chart' : 'जन्म-कुंडली में जीवन के क्षेत्र'}</h4>
@@ -2374,7 +2387,7 @@ async function openReport(path, body) {
         <p class="muted small">${en ? 'Best day' : 'सबसे अच्छा दिन'}: <b>${dd(d.week.find(x => x.date === d.week_best))}</b> · ${en ? 'Take care' : 'सावधानी'}: <b>${dd(d.week.find(x => x.date === d.week_care))}</b></p></div>
       <div class="bpane" id="${box.id}-b-month"><p><b>${mon(M.year, M.month)}</b> · ${en ? 'dasha' : 'दशा'}: ${M.dasha.map(x => esc(en ? x.lord : x.lord_hi)).join(' › ')} ${M.sade_sati && M.sade_sati.active ? `<span class="kf bad">${en ? 'Sade Sati' : 'साढ़ेसाती'}</span>` : ''}</p>
         <div class="btr">${M.transits.map(t => `<span class="${t.good ? 'g' : 'c'}">${esc(en ? t.planet : t.planet_hi)} (${t.house}): ${esc(en ? t.text_en : t.text_hi)}</span>`).join('')}</div>
-        ${M.events.length ? M.events.map(ev).join('') : `<p class="muted">${en ? 'No major event signal this month.' : 'इस माह कोई बड़ा घटना-संकेत नहीं।'}</p>`}</div>
+        ${M.events.length ? M.events.map(e => ev(e, `${M.year}-${String(M.month).padStart(2, '0')}`)).join('') : `<p class="muted">${en ? 'No major event signal this month.' : 'इस माह कोई बड़ा घटना-संकेत नहीं।'}</p>`}</div>
       <div class="bpane" id="${box.id}-b-area"><div class="btabs bareas">${keys.map((k, i) => `<button type="button" class="chip ${i ? '' : 'on'}" data-ba="${k}">${d.areas[k].icon} ${esc(en ? d.areas[k].title_en : d.areas[k].title_hi)}</button>`).join('')}</div><div class="bareabody">${keys.length ? areaPane(box, d, keys[0]) : ''}</div></div>
       <div class="bpane" id="${box.id}-b-health">${healthPane(d)}</div>
       <div class="bpane" id="${box.id}-b-year">${timeline(d.year.map(g => ({head: span(g), sub: g.dasha, events: g.events})))}</div>
@@ -2387,6 +2400,11 @@ async function openReport(path, body) {
       const c = e.target.closest('[data-barea]'); if (c) { if (c.dataset.barea === 'health') go('b-health'); else { go('b-area'); area(c.dataset.barea); } return; }
       const a = e.target.closest('[data-ba]'); if (a) { area(a.dataset.ba); return; }
       const u = e.target.closest('[data-bupay]'); if (u && window.openUpay) { window.openUpay(u.dataset.bupay); return; }
+      const mu = e.target.closest('[data-bmu]'); if (mu && window.openMuhurta) { const [act, y, m] = mu.dataset.bmu.split('|'); window.openMuhurta(act, +y, +m); return; }
+      const fv = e.target.closest('[data-fbv]'); if (fv) { const bx = fv.closest('[data-fb]'), f = JSON.parse(bx.dataset.fb), ok = fv.dataset.fbv === '1';
+        apiFetch('/v1/bhavishya/feedback', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({...f, correct: ok})}).catch(() => {});
+        try { localStorage.setItem(fbKey(f, f.ym), ok ? '1' : '0'); } catch (x) {}
+        bx.innerHTML = `<span class="muted small">${EN() ? 'Thanks for the feedback' : 'आपकी राय दर्ज हुई, धन्यवाद'} ${ok ? '👍' : '👎'}</span>`; return; }
       if (e.target.closest('[data-bprint]')) printAll(box, d);
     };
   }
@@ -2394,7 +2412,7 @@ async function openReport(path, body) {
     const en = EN(), keys = Object.keys(d.areas || {});
     const w = window.open('', '_blank'); if (!w) return;
     const css = `body{font-family:system-ui,'Noto Sans Devanagari',sans-serif;max-width:760px;margin:20px auto;padding:0 16px;color:#222;line-height:1.5}h1{font-size:1.4rem}h2{font-size:1.1rem;border-bottom:1px solid #ccc;padding-bottom:4px;margin-top:22px}
-      .bmon span{display:inline-block;border:1px solid #bbb;border-radius:99px;padding:0 8px;margin:2px;font-size:.85rem}.muted{color:#666}.small{font-size:.85rem}ul{padding-left:20px}button{display:none}.bpro{display:flex;gap:8px}.i{font-size:1.3rem}.lv{font-size:.75rem;border:1px solid #999;border-radius:99px;padding:0 6px}.bnote{border:1px solid #c33;padding:8px;border-radius:8px}`;
+      .bmon span{display:inline-block;border:1px solid #bbb;border-radius:99px;padding:0 8px;margin:2px;font-size:.85rem}.muted{color:#666}.small{font-size:.85rem}ul{padding-left:20px}button{display:none}.bpro{display:flex;gap:8px}.i{font-size:1.3rem}.lv{font-size:.75rem;border:1px solid #999;border-radius:99px;padding:0 6px}.bnote{border:1px solid #c33;padding:8px;border-radius:8px}.bmon button{display:inline-block;border:1px solid #bbb;background:none;border-radius:99px;padding:0 8px;margin:2px;font:inherit;font-size:.85rem}.bfb{display:none}`;
     w.document.write(`<!doctype html><html lang="${en ? 'en' : 'hi'}"><meta charset="utf-8"><title>${en ? 'Predictions' : 'भविष्यफल'}</title><style>${css}</style><body>
       <h1>🔮 ${en ? 'Predictions' : 'भविष्यफल'}${d.name ? ' — ' + esc(d.name) : ''}</h1><p class="muted small">${new Date().toLocaleDateString(en ? 'en-IN' : 'hi-IN')}</p>
       <h2>${en ? 'Highlights of the next 12 months' : 'अगले 12 महीनों की मुख्य बातें'}</h2><ul>${(d.summary || []).map(x => `<li>${x.icon} <b>${esc(en ? x.title_en : x.title_hi)} · ${mon(x.year, x.month)}</b>${x.good ? '' : ` (${en ? 'care' : 'सावधानी'})`} — ${esc(en ? x.text_en : x.text_hi)}</li>`).join('')}</ul>
@@ -2403,6 +2421,18 @@ async function openReport(path, body) {
       <p class="muted small">${esc(en ? d.method_en : d.method_hi)}<br>${esc(en ? d.note_en : d.note_hi)}</p></body></html>`);
     w.document.close(); setTimeout(() => { try { w.print(); } catch (e) {} }, 400);
   }
+  window.familyBhav = async (people, out) => {
+    const en = EN(); out.innerHTML = `<div class="muted">…</div>`;
+    try {
+      const r = await apiFetch('/v1/bhavishya/family', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({people: people.slice(0, 8).map(x => ({name: x.name, date: x.date, time: x.time, tz: x.tz, lat: +x.lat, lon: +x.lon}))})});
+      const d = await r.json(); if (!r.ok) throw new Error(d.detail);
+      const P = d.people.filter(x => !x.error), T = d.titles, keys = Object.keys(T).filter(k => P.some(x => x.areas[k].good.length || x.areas[k].care.length));
+      const cell = a => `${a.good.length ? `<span class="gt">✔ ${a.good.slice(0, 2).map(g => mon(...g)).join(', ')}</span>` : ''}${a.care.length ? `<br><span class="ct">⚠ ${a.care.slice(0, 2).map(g => mon(...g)).join(', ')}</span>` : ''}` || '<span class="muted">—</span>';
+      out.innerHTML = `<div class="ftoday">${P.map(x => `<div class="bd ${x.today.grade}"><b>${esc(x.name)}</b><span>${esc(en ? x.today.text_en : x.today.text_hi)}</span><i>${x.month.map(e => `${e.icon} ${esc(en ? e.title_en : e.title_hi)}`).join(' · ') || (en ? 'steady month' : 'स्थिर माह')}</i></div>`).join('')}</div>
+        <div class="ftable"><table><thead><tr><th></th>${P.map(x => `<th>${esc(x.name)}</th>`).join('')}</tr></thead><tbody>${keys.map(k => `<tr><th>${T[k].icon} ${esc(en ? T[k].en : T[k].hi)}</th>${P.map(x => `<td>${cell(x.areas[k])}</td>`).join('')}</tr>`).join('')}</tbody></table></div>
+        <p class="muted small">${en ? '✔ favourable months · ⚠ care months (first two of each). Open a profile for the full prediction.' : '✔ अनुकूल महीने · ⚠ सावधानी के महीने (पहले दो)। पूरा फल देखने के लिए प्रोफ़ाइल खोलें।'}</p>`;
+    } catch (e) { out.innerHTML = '⚠️ ' + esc(e.message); }
+  };
   const cache = {};
   window.loadBhavishya = async (box, body) => {
     if (!box || !body || !body.date) return;

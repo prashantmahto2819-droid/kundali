@@ -371,6 +371,21 @@ def bhavishya(req: NotifyRequest):
     return _consult_route(handlers.bhavishya_from_payload, req)
 
 
+@app.post("/v1/bhavishya/family")
+def bhavishya_family(req: NotifyRequest):
+    return _consult_route(handlers.bhavishya_family_from_payload, req)
+
+
+@app.post("/v1/bhavishya/feedback")
+def bhavishya_feedback(req: NotifyRequest):
+    return _consult_route(handlers.bhavishya_feedback_from_payload, req)
+
+
+@app.post("/v1/bhavishya/feedback/stats")
+def bhavishya_feedback_stats(req: NotifyRequest, request: Request):
+    return _consult_route(handlers.bhavishya_feedback_stats_from_payload, req, request)
+
+
 @app.post("/v1/upay")
 def upay_plan(req: NotifyRequest):
     return _consult_route(handlers.upay_from_payload, req)
