@@ -16,6 +16,9 @@ services:
       CORS_ORIGINS: ${CORS_ORIGINS:-}
       KUNDALI_AUTH: ${KUNDALI_AUTH:-optional}     # anonymous web use allowed; API keys / logins are metered
       KUNDALI_DB: /srv/data/access.sqlite
+      KUNDALI_ADMIN_KEY: ${KUNDALI_ADMIN_KEY:-}       # the "password" of /admin.html — change it in deploy/.env
+      KUNDALI_PAID: ${KUNDALI_PAID:-}
+      KUNDALI_TOPUP_NOTE_HI: ${KUNDALI_TOPUP_NOTE_HI:-}
       SUPABASE_URL: ${SUPABASE_URL:-}
       # WhatsApp daily updates through Vivid Relay (same docker network, so the gateway's service name works)
       RELAY_URL: ${RELAY_URL:-http://gateway:8080}
